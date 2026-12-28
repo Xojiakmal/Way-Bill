@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+// Xatoliklarni ko'rsatish sozlamalari
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
+
+// Autoloading: PSR-4 uslubida App\... ni app/... ga bog'laymiz
+spl_autoload_register(function ($class) {
+    $prefix = 'App\\';
+    $baseDir = dirname(__DIR__) . '/app/';
+
+    $len = strlen($prefix);
+    if (strncmp($prefix, $class, $len) !== 0) {
+        return;
+    }
+
+    $relativeClass = substr($class, $len);
+    $file = $baseDir . str_replace('\\', '/', $relativeClass) . '.php';
+
+    if (file_exists($file)) {
+        require $file;
+    }
+});
+
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\Router;
+use App\Controllers\CompanyController;
+use App\Controllers\VehicleController;
+use App\Controllers\DriverController;
+use App\Controllers\AsmapController;
+
+$request = new Request();
+$router = new Router();
+
+// Asosiy sahifa - mashinalar bo'limiga yo'naltirish
+$router->get('/', function (Request $req) {
+    Response::redirect('/vehicles');
+});
+
+// Kompaniyalar
+$router->get('/companies', [CompanyController::class, 'index']);
+$router->post('/companies', [CompanyController::class, 'store']);
+$router->post('/companies/select', [CompanyController::class, 'select']);
+$router->post('/companies/clear', [CompanyController::class, 'clear']);
+$router->get('/api/companies/search', [CompanyController::class, 'search']);
+
+// Mashinalar
+$router->get('/vehicles', [VehicleController::class, 'index']);
+$router->get('/vehicles/create', [VehicleController::class, 'create']);
+$router->post('/vehicles', [VehicleController::class, 'store']);
+$router->get('/vehicles/{id}', [VehicleController::class, 'show']);
+$router->post('/vehicles/{id}/delete', [VehicleController::class, 'delete']);
+$router->get('/api/vehicles/check-plate', [VehicleController::class, 'checkPlate']);
+
+// Haydovchilar
+$router->get('/drivers', [DriverController::class, 'index']);
+$router->get('/drivers/create', [DriverController::class, 'create']);
+$router->post('/drivers', [DriverController::class, 'store']);
+$router->get('/drivers/{id}', [DriverController::class, 'show']);
+$router->post('/drivers/{id}/delete', [DriverController::class, 'delete']);
+
+// ASMAP (Xalqaro avtopoezdlar)
+$router->get('/asmap', [AsmapController::class, 'index']);
+$router->get('/asmap/create', [AsmapController::class, 'create']);
+$router->post('/asmap', [AsmapController::class, 'store']);
+$router->get('/asmap/{id}', [AsmapController::class, 'show']);
+$router->get('/asmap/{id}/edit', [AsmapController::class, 'edit']);
+$router->post('/asmap/{id}/update', [AsmapController::class, 'update']);
+$router->post('/asmap/{id}/delete', [AsmapController::class, 'delete']);
+
+// So'rovni boshqarish
+$router->dispatch($request);
+

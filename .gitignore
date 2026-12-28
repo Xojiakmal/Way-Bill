@@ -1,0 +1,10 @@
+# Baza va maxfiy fayllar
+storage/*
+!storage/.gitkeep
+.env
+.env.*
+
+.idea/
+.vscode/
+.DS_Store
+*.log

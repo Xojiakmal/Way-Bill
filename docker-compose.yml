@@ -1,0 +1,11 @@
+services:
+  web:
+    image: php:8.2-cli
+    container_name: waybill_platform
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - "8000:8000"
+    command: php -S 0.0.0.0:8000 -t public
+    restart: unless-stopped
