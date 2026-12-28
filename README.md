@@ -26,11 +26,13 @@ WayBill Platform — yuk tashuvchi korxonalar, xalqaro transport vositalari (tor
 ### 1-usul: Docker orqali (Tavsiya etiladi)
 ```bash
 docker compose up -d
+docker exec -it waybill_platform php bin/set_password.php   # birinchi marta: kirish paroli
 ```
 Brauzerda oching: 👉 **[http://localhost:8000](http://localhost:8000)**
 
 ### 2-usul: Mahalliy PHP orqali
 ```bash
+php bin/set_password.php   # birinchi marta: kirish paroli
 php -S 0.0.0.0:8000 -t public
 ```
 Brauzerda oching: 👉 **[http://localhost:8000](http://localhost:8000)**
@@ -107,13 +109,36 @@ Barcha inputlar uchun front-end va back-end darajasida xavfsiz va qat'iy tekshir
 - A4 chop etish: `/waybills/{id}/print`. Bu ichki hisob hujjati, davlat elektron tizimidagi yo'l varaqasi o'rnini bosmaydi.
 
 ### 6. ⏰ Muddatlar paneli (`/deadlines`)
-- Litsenziya, bojxona tasdig'i va faol ASMAP arendalari bitta ro'yxatda, eng shoshilinchi tepada. Kompaniya, hujjat turi va holat bo'yicha filtr.
+- Litsenziya, bojxona tasdig'i, faol ASMAP arendalari va haydovchi shartnomalari bitta ro'yxatda, eng shoshilinchi tepada. Kompaniya, hujjat turi va holat bo'yicha filtr.
 - Menyuda tugagan va 30 kun ichida tugaydigan hujjatlar soni ko'rinadi.
 
 ### 7. ✏️ Tahrirlash
 - Mashina, haydovchi va kompaniya `/{bo'lim}/{id}/edit` sahifasida tahrirlanadi. ASMAP birligida ishlatilayotgan mashina yoki haydovchi o'chirilmaydi.
 
-> ⚠️ Tizimda login va CSRF himoyasi yo'q. Uni ochiq internetga chiqarmang, faqat ishonchli ichki tarmoqda ishlating.
+### 8. 📑 Haydovchi shartnomalari va hujjatlar (`/contracts`)
+- Bitta shartnoma = bitta raqam, sana va muddat. Undan 4 ta hujjat chiqadi: ishonchnoma, mehnat shartnomasi, ijara shartnomasi va ECTP faoliyat blanki (Attestation of Activities).
+- Raqam avtomatik (eng kattasi + 1), `/23` qo'shimchasi formada o'zgartiriladi. **Uzaytirish** oldingi ma'lumot bilan yangi raqamli shartnoma ochadi.
+- **Hujjat tili sayt tilidan alohida**: har hujjat `RU`, `EN` yoki `RU + EN` chop etiladi, tanlov shartnomada saqlanadi. Ism, manzil va organning ikkinchi tildagi yozuvi avtomatik taklif qilinadi va formada tuzatiladi.
+- Haydovchi, kompaniya va mashina ma'lumotlari nusxa bo'lib saqlanadi, keyingi tahrir eski shartnomani o'zgartirmaydi.
+- ECTP blanki faqat o'tgan davr uchun: kelajakdagi vaqt qabul qilinmaydi.
+- Inglizcha shartnoma matni tarjima. Imzolashdan oldin uni mutaxassis, shartnomalarning o'zini yurist ko'rib chiqsin.
+
+### 9. 🔐 Kirish paroli
+- Bitta ofis paroli: `docker exec -it waybill_platform php bin/set_password.php` (kamida 8 belgi). Parol almashsa, hamma qaytadan kiradi.
+- Parol o'rnatilmaguncha tizim ochiq turadi va tepada qizil ogohlantirish chiqadi. Exceldan import qilingan ma'lumot bor bo'lsa, parolsiz tizim yopiladi.
+- Barcha POST so'rovlar CSRF tokeni bilan. 5 marta xato paroldan keyin 60 soniya kutiladi.
+
+> ⚠️ HTTPS sozlanmagan. Tizimni ochiq internetga chiqarmang, faqat ishonchli ichki tarmoqda ishlating.
+
+### 10. 📥 Eski Excel bazasidan import
+```bash
+python3 -I bin/xlsx_to_csv.py baza.xlsx storage/import.csv
+docker exec waybill_platform php bin/import_contracts.php storage/import.csv            # sinov: baza o'zgarmaydi
+docker exec waybill_platform php bin/import_contracts.php storage/import.csv --commit   # haqiqiy import
+```
+- Haqiqiy import oldidan baza nusxasi `storage/backup-*.sqlite` ga olinadi, parol o'rnatilmagan bo'lsa import boshlanmaydi.
+- Haydovchilar pasport raqami bo'yicha birlashadi. Shubhali qator taxmin qilinmaydi, `storage/import_report.csv` da sababi bilan ko'rsatiladi. Takror ishga tushirish nusxa yaratmaydi.
+- CSV, hisobot va nusxalarda shaxsiy ma'lumot bor: importdan keyin CSV'ni o'chiring, hech birini repoga qo'shmang.
 
 ---
 
@@ -124,12 +149,15 @@ WayBill/
 ├── app/
 │   ├── Controllers/
 │   │   ├── AsmapController.php        # ASMAP: xalqaro birliklar ro'yxati, wizard, tahrirlash, reassign, o'chirish
+│   │   ├── AuthController.php         # Kirish va chiqish
+│   │   ├── ContractController.php     # Shartnomalar: yaratish, uzaytirish, bekor qilish, chop etish
 │   │   ├── CompanyController.php      # Kompaniyalar: to'liq rekvizitlar, tanlash, qidirish, pagination
 │   │   ├── DeadlineController.php     # Muddatlar paneli
 │   │   ├── DriverController.php       # Haydovchilar: 3 bosqichli wizard, avtopoezd biriktirish, ko'rish, o'chirish
 │   │   ├── WaybillController.php      # Yo'l varaqasi: yaratish, berish, yopish, bekor qilish, chop etish
 │   │   └── VehicleController.php      # Mashinalar: birlashtirilgan juftlik wizardi (createPaired), muddatlar
-│   ├── Core/                          # Framework yadrosi (Request, Response, Router, View)
+│   ├── Core/                          # Framework yadrosi (Request, Response, Router, View), Auth, Transliterator, NumberWords
+│   ├── Lang/documents/                # Hujjat matnlari: ru, en
 │   ├── Database/
 │   │   ├── Database.php               # SQLite PDO va avtomatik ulanish
 │   │   ├── Migrations.php             # Jadvallar (vehicles, drivers, companies, asmap_units) va indekslar
@@ -137,6 +165,8 @@ WayBill/
 │   ├── Models/
 │   │   ├── Asmap.php                  # ASMAP modeli (avtopoezdlar, haydovchilar, muddat holatlari, reassign)
 │   │   ├── Company.php                # Kompaniya modeli (barcha rekvizitlar va statistika)
+│   │   ├── Contract.php               # Shartnoma modeli
+│   │   ├── ContractDocument.php       # Chop etiladigan hujjatlar va tekshiruvi
 │   │   ├── Deadline.php               # Barcha muddatli hujjatlar
 │   │   ├── Waybill.php                # Yo'l varaqasi modeli
 │   │   ├── Driver.php                 # Haydovchi modeli (tartib raqami, qisqartma ism, bog'langan mashinalar)
@@ -155,6 +185,7 @@ WayBill/
 │       │   ├── pagination.php         # Standart 20 qatorli sahifalash komponenti
 │       │   └── combobox_script.php    # Qidiruvli va Enter bilan ishlovchi Combobox moduli
 │       ├── deadlines/index.php        # Muddatlar paneli
+│       ├── contracts/                 # Shartnomalar: index, form, show, print, docs/
 │       ├── waybills/                  # Yo'l varaqasi: index, form, show, print
 │       ├── companies/index.php        # Kompaniyalar ro'yxati va kartochkalari
 │       ├── drivers/
@@ -163,6 +194,7 @@ WayBill/
 │       └── vehicles/
 │           ├── index.php              # Mashinalar ro'yxati (bog'langan avtopoezd nishonlari bilan)
 │           └── create_wizard.php      # Birlashtirilgan avtopoezd qo'shish wizardi
+├── bin/                               # Parol o'rnatish, Excel → CSV, shartnomalar importi
 ├── public/index.php                   # Marshrutlash va avtoloading
 ├── storage/database.sqlite            # Ma'lumotlar bazasi
 └── docker-compose.yml                 # Docker konteyner sozlamasi

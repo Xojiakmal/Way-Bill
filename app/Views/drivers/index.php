@@ -152,7 +152,7 @@
                                 <!-- Yashash manzili -->
                                 <td class="py-4 px-6">
                                     <div class="text-xs font-medium text-slate-800 dark:text-slate-200">
-                                        <?= htmlspecialchars($d['region']) ?>, <?= htmlspecialchars($d['district']) ?>
+                                        <?= htmlspecialchars(implode(', ', array_filter([$d['region'], $d['district']]))) ?>
                                     </div>
                                     <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs" title="<?= htmlspecialchars($d['address']) ?>">
                                         <?= htmlspecialchars($d['address']) ?>
