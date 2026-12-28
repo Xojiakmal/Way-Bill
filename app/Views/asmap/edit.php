@@ -22,6 +22,7 @@
     <!-- Tahrirlash formasi -->
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
         <form action="/asmap/<?= $unit['id'] ?>/update" method="POST" class="space-y-6">
+            <input type="hidden" name="redirect" value="<?= htmlspecialchars(\App\Core\Response::internalPath((string)($_GET['return'] ?? ''), '/asmap')) ?>">
             <!-- 1. Haydovchi tanlash -->
             <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
                 <label for="driver_id" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">

@@ -217,7 +217,7 @@ class AsmapController
         }
 
         $request->setFlash('success', "ASMAP birligi (#{$unit['asmap_number']}) muvaffaqiyatli yangilandi!");
-        Response::redirect('/asmap');
+        Response::redirect(Response::internalPath((string)$request->input('redirect'), '/asmap'));
     }
 
     public function delete(Request $request, string $id): void

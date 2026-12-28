@@ -27,6 +27,22 @@ class DateHelper
         return sprintf('%04d-%02d-%02d', $year, $month, $day);
     }
 
+    /** datetime-local qiymatini (Y-m-dTH:i) bazadagi 'Y-m-d H:i' ko'rinishiga o'tkazadi */
+    public static function parseDateTime(?string $value): ?string
+    {
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2})[T ]([01]\d|2[0-3]):([0-5]\d)/', trim((string)$value), $m)) {
+            return null;
+        }
+        $date = self::parse($m[1]);
+        return $date ? "{$date} {$m[2]}:{$m[3]}" : null;
+    }
+
+    public static function displayDateTime(?string $value, string $empty = ''): string
+    {
+        $parsed = self::parseDateTime($value);
+        return $parsed ? self::display($parsed) . ' ' . substr($parsed, 11) : $empty;
+    }
+
     /** Bazadagi sanani ekranda ko'rsatish uchun. Tushunarsiz qiymat o'zgarishsiz qaytadi. */
     public static function display(?string $value, string $empty = ''): string
     {

@@ -97,6 +97,24 @@ Barcha inputlar uchun front-end va back-end darajasida xavfsiz va qat'iy tekshir
   - Foydalanuvchi faqat yuk bo'limining bojxona tasdig'i va yuk parametrlarini (maksimal og'irlik t, sig'im m³) kiritadi.
   - Ma'lumotlar bazasida `UNIQUE(plate_number, type)` orqali bitta transportning motor qismi (`Tortuvchi`) va yuk qismi (`Tirkama`) o'zaro bog'langan (`paired_vehicle_id`) holda yagona davlat raqami bilan saqlanadi.
 
+### 5. 📄 Yo'l varaqasi (`/waybills`)
+- **Oqim**: qoralama → berilgan → yopilgan (yoki bekor qilingan). Faqat qoralama tahrirlanadi va o'chiriladi.
+- **Raqam**: har yil uchun alohida, avtomatik (`YV-2026-0001`).
+- ASMAP birligi tanlansa haydovchi va transport o'zi to'ladi. Spidometr va yoqilg'i qoldig'i mashinaning oxirgi yopilgan varaqasidan olinadi.
+- Muddati reys tugaguncha yetmaydigan hujjat bo'lsa, berish uchun alohida tasdiq so'raladi. Yuk og'irligi sig'imdan oshsa, varaqa saqlanmaydi.
+- Yopishda bosib o'tilgan yo'l va yoqilg'i sarfi (l / 100 km) hisoblanadi.
+- Haydovchi, transport va kompaniya ma'lumotlari varaqada nusxa bo'lib saqlanadi, keyingi tahrir eski varaqani o'zgartirmaydi.
+- A4 chop etish: `/waybills/{id}/print`. Bu ichki hisob hujjati, davlat elektron tizimidagi yo'l varaqasi o'rnini bosmaydi.
+
+### 6. ⏰ Muddatlar paneli (`/deadlines`)
+- Litsenziya, bojxona tasdig'i va faol ASMAP arendalari bitta ro'yxatda, eng shoshilinchi tepada. Kompaniya, hujjat turi va holat bo'yicha filtr.
+- Menyuda tugagan va 30 kun ichida tugaydigan hujjatlar soni ko'rinadi.
+
+### 7. ✏️ Tahrirlash
+- Mashina, haydovchi va kompaniya `/{bo'lim}/{id}/edit` sahifasida tahrirlanadi. ASMAP birligida ishlatilayotgan mashina yoki haydovchi o'chirilmaydi.
+
+> ⚠️ Tizimda login va CSRF himoyasi yo'q. Uni ochiq internetga chiqarmang, faqat ishonchli ichki tarmoqda ishlating.
+
 ---
 
 ## 📁 Loyiha Strukturasi
@@ -107,7 +125,9 @@ WayBill/
 │   ├── Controllers/
 │   │   ├── AsmapController.php        # ASMAP: xalqaro birliklar ro'yxati, wizard, tahrirlash, reassign, o'chirish
 │   │   ├── CompanyController.php      # Kompaniyalar: to'liq rekvizitlar, tanlash, qidirish, pagination
+│   │   ├── DeadlineController.php     # Muddatlar paneli
 │   │   ├── DriverController.php       # Haydovchilar: 3 bosqichli wizard, avtopoezd biriktirish, ko'rish, o'chirish
+│   │   ├── WaybillController.php      # Yo'l varaqasi: yaratish, berish, yopish, bekor qilish, chop etish
 │   │   └── VehicleController.php      # Mashinalar: birlashtirilgan juftlik wizardi (createPaired), muddatlar
 │   ├── Core/                          # Framework yadrosi (Request, Response, Router, View)
 │   ├── Database/
@@ -117,6 +137,8 @@ WayBill/
 │   ├── Models/
 │   │   ├── Asmap.php                  # ASMAP modeli (avtopoezdlar, haydovchilar, muddat holatlari, reassign)
 │   │   ├── Company.php                # Kompaniya modeli (barcha rekvizitlar va statistika)
+│   │   ├── Deadline.php               # Barcha muddatli hujjatlar
+│   │   ├── Waybill.php                # Yo'l varaqasi modeli
 │   │   ├── Driver.php                 # Haydovchi modeli (tartib raqami, qisqartma ism, bog'langan mashinalar)
 │   │   └── Vehicle.php                # Mashina modeli (createPaired, getCoupledPairs, muddat tahlili)
 │   └── Views/
@@ -132,6 +154,8 @@ WayBill/
 │       │   ├── company_modal.php      # Kengaytirilgan kompaniya tanlash/qo'shish modali
 │       │   ├── pagination.php         # Standart 20 qatorli sahifalash komponenti
 │       │   └── combobox_script.php    # Qidiruvli va Enter bilan ishlovchi Combobox moduli
+│       ├── deadlines/index.php        # Muddatlar paneli
+│       ├── waybills/                  # Yo'l varaqasi: index, form, show, print
 │       ├── companies/index.php        # Kompaniyalar ro'yxati va kartochkalari
 │       ├── drivers/
 │       │   ├── index.php              # Haydovchilar ro'yxati

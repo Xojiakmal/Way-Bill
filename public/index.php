@@ -52,6 +52,8 @@ use App\Controllers\CompanyController;
 use App\Controllers\VehicleController;
 use App\Controllers\DriverController;
 use App\Controllers\AsmapController;
+use App\Controllers\DeadlineController;
+use App\Controllers\WaybillController;
 
 $request = new Request();
 $router = new Router();
@@ -99,5 +101,21 @@ $router->post('/asmap/{id}/update', [AsmapController::class, 'update']);
 $router->post('/asmap/{id}/delete', [AsmapController::class, 'delete']);
 
 // So'rovni boshqarish
+// Hujjatlar muddati
+$router->get('/deadlines', [DeadlineController::class, 'index']);
+
+// Yo'l varaqalari
+$router->get('/waybills', [WaybillController::class, 'index']);
+$router->get('/waybills/create', [WaybillController::class, 'create']);
+$router->post('/waybills', [WaybillController::class, 'store']);
+$router->get('/waybills/{id}', [WaybillController::class, 'show']);
+$router->get('/waybills/{id}/edit', [WaybillController::class, 'edit']);
+$router->get('/waybills/{id}/print', [WaybillController::class, 'print']);
+$router->post('/waybills/{id}/update', [WaybillController::class, 'update']);
+$router->post('/waybills/{id}/issue', [WaybillController::class, 'issue']);
+$router->post('/waybills/{id}/close', [WaybillController::class, 'close']);
+$router->post('/waybills/{id}/cancel', [WaybillController::class, 'cancel']);
+$router->post('/waybills/{id}/delete', [WaybillController::class, 'delete']);
+
 $router->dispatch($request);
 

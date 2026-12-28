@@ -24,7 +24,9 @@ class Database
                 Migrations::run(self::$pdo);
                 Seeder::run(self::$pdo);
             } catch (PDOException $e) {
-                die("Ma'lumotlar bazasiga ulanishda xatolik: " . $e->getMessage());
+                // Tafsilot faqat logga yoziladi, foydalanuvchiga umumiy xato sahifasi chiqadi (public/index.php)
+                self::$pdo = null;
+                throw $e;
             }
         }
 

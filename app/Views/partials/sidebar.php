@@ -4,7 +4,10 @@ $isVehicles = str_starts_with($currentPath, '/vehicles');
 $isDrivers = str_starts_with($currentPath, '/drivers');
 $isAsmap = str_starts_with($currentPath, '/asmap');
 $isCompanies = str_starts_with($currentPath, '/companies');
+$isWaybills = str_starts_with($currentPath, '/waybills');
+$isDeadlines = str_starts_with($currentPath, '/deadlines');
 $selectedCompanyId = $_SESSION['selected_company_id'] ?? null;
+$urgentDeadlines = \App\Models\Deadline::urgentCount($selectedCompanyId ? (int)$selectedCompanyId : null);
 ?>
 <aside class="w-64 bg-slate-900 dark:bg-slate-950 text-slate-300 flex flex-col flex-shrink-0 min-h-screen border-r border-slate-800 transition-colors">
     <!-- Logotip va Nomi -->
@@ -26,6 +29,15 @@ $selectedCompanyId = $_SESSION['selected_company_id'] ?? null;
         <div class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Asosiy bo'limlar
         </div>
+
+        <!-- Yo'l varaqalari -->
+        <a href="/waybills" 
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 <?= $isWaybills ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-300 hover:bg-slate-800 hover:text-white' ?>">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Yo'l varaqalari</span>
+        </a>
 
         <!-- Mashinalar bo'limi -->
         <a href="/vehicles" 
@@ -52,6 +64,18 @@ $selectedCompanyId = $_SESSION['selected_company_id'] ?? null;
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
             </svg>
             <span>ASMAP</span>
+        </a>
+
+        <!-- Hujjatlar muddati -->
+        <a href="/deadlines" 
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 <?= $isDeadlines ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-300 hover:bg-slate-800 hover:text-white' ?>">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Muddatlar</span>
+            <?php if ($urgentDeadlines > 0): ?>
+                <span class="ml-auto px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold" title="Tugagan va 30 kun ichida tugaydigan hujjatlar"><?= $urgentDeadlines ?></span>
+            <?php endif; ?>
         </a>
 
         <!-- Kompaniyalar ro'yxati -->
