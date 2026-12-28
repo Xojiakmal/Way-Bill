@@ -10,6 +10,7 @@ class View
         $request = new Request();
         $flashSuccess = $request->getFlash('success');
         $flashError = $request->getFlash('error');
+        $flashInfo = $request->getFlash('info');
 
         // Barcha uzatilgan ma'lumotlarni o'zgaruvchilarga ajratamiz
         extract($data);
@@ -32,6 +33,21 @@ class View
         }
 
         echo $content;
+    }
+
+    /** Xabarni escape qiladi, faqat qator ajratuvchi <br> saqlanadi. */
+    public static function flashHtml(string $message): string
+    {
+        return str_replace('&lt;br&gt;', '<br>', htmlspecialchars($message, ENT_QUOTES, 'UTF-8'));
+    }
+
+    /** Qiymatni <script> ichiga xavfsiz JSON qilib chiqarish uchun. */
+    public static function js($value): string
+    {
+        return json_encode(
+            $value,
+            JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
+        ) ?: 'null';
     }
 
     public static function partial(string $partial, array $data = []): void

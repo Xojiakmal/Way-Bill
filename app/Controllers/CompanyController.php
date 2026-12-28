@@ -46,72 +46,34 @@ class CompanyController
         }
 
         $redirect = $request->input('redirect', '/vehicles');
-        Response::redirect($redirect);
+        Response::redirect(Response::internalPath((string)$redirect, '/vehicles'));
     }
 
     public function clear(Request $request): void
     {
         $request->removeSession('selected_company_id');
         $request->setFlash('info', "Barcha kompaniyalar bo'yicha ko'rish rejimi faollashdi.");
-        Response::redirect($request->input('redirect', '/vehicles'));
+        Response::redirect(Response::internalPath((string)$request->input('redirect', '/vehicles'), '/vehicles'));
     }
 
     public function store(Request $request): void
     {
-        $name = trim((string)$request->input('name', ''));
+        [$companyData, $errors] = $this->validateCompanyData($request);
 
-        if (empty($name)) {
+        if (!empty($errors)) {
             if ($request->isAjax()) {
-                Response::json(['success' => false, 'error' => 'Kompaniya nomini kiritish majburiy!'], 422);
+                Response::json(['success' => false, 'error' => implode(' ', $errors), 'errors' => $errors], 422);
             }
-            $request->setFlash('error', 'Kompaniya nomini kiritish majburiy!');
-            Response::back();
+            $request->setFlash('error', implode('<br>', $errors));
+            Response::back('/companies');
         }
-
-        if (mb_strlen($name) < 2) {
-            if ($request->isAjax()) {
-                Response::json(['success' => false, 'error' => 'Kompaniya nomi kamida 2 ta harfdan iborat bo\'lishi kerak!'], 422);
-            }
-            $request->setFlash('error', 'Kompaniya nomi kamida 2 ta harfdan iborat bo\'lishi kerak!');
-            Response::back();
-        }
-
-        $inn = trim((string)$request->input('inn', ''));
-        if (!empty($inn) && !preg_match('/^\d{9}$/', $inn)) {
-            $request->setFlash('error', 'STIR (INN) 9 ta raqamdan iborat bo\'lishi kerak!');
-            Response::back();
-        }
-
-        $bankAccount = trim((string)$request->input('bank_account', ''));
-        if (!empty($bankAccount) && !preg_match('/^\d{20}$/', $bankAccount)) {
-            $request->setFlash('error', 'Bank hisobraqami 20 ta raqamdan iborat bo\'lishi kerak!');
-            Response::back();
-        }
-
-        $mfo = trim((string)$request->input('mfo', ''));
-        if (!empty($mfo) && !preg_match('/^\d{5}$/', $mfo)) {
-            $request->setFlash('error', 'Bank MFO kodi 5 ta raqamdan iborat bo\'lishi kerak!');
-            Response::back();
-        }
-
-        $companyData = [
-            'name' => $name,
-            'inn' => $inn ?: null,
-            'bank_account' => $bankAccount ?: null,
-            'bank_name' => trim((string)$request->input('bank_name', '')) ?: null,
-            'mfo' => $mfo ?: null,
-            'director_name' => trim((string)$request->input('director_name', '')) ?: null,
-            'contact_person' => trim((string)$request->input('contact_person', '')) ?: null,
-            'phone' => trim((string)$request->input('phone', '')) ?: null,
-            'email' => trim((string)$request->input('email', '')) ?: null,
-        ];
 
         $id = Company::create($companyData);
         $company = Company::find($id);
 
         // Yangi yaratilgan kompaniyani avtomatik faol qilib tanlaymiz
         $request->setSession('selected_company_id', $id);
-        $request->setFlash('success', "Yangi kompaniya \"{$name}\" muvaffaqiyatli qo'shildi va tanlandi!");
+        $request->setFlash('success', "Yangi kompaniya \"{$companyData['name']}\" muvaffaqiyatli qo'shildi va tanlandi!");
 
         if ($request->isAjax()) {
             Response::json([
@@ -134,5 +96,30 @@ class CompanyController
             'companies' => $companies,
             'selected_id' => $request->session('selected_company_id')
         ]);
+    }
+
+    /** @return array{0: array, 1: array} [tayyor ma'lumot, xatolar] */
+    private function validateCompanyData(Request $request): array
+    {
+        $data = [];
+        foreach (['name', 'inn', 'bank_account', 'bank_name', 'mfo', 'director_name', 'contact_person', 'phone', 'email'] as $field) {
+            $data[$field] = trim((string)$request->input($field, '')) ?: null;
+        }
+
+        $errors = [];
+        if (mb_strlen((string)$data['name']) < 2) {
+            $errors['name'] = "Kompaniya nomini kiriting (kamida 2 ta harf).";
+        }
+        if ($data['inn'] && !preg_match('/^\d{9}$/', $data['inn'])) {
+            $errors['inn'] = "STIR (INN) 9 ta raqamdan iborat bo'lishi kerak!";
+        }
+        if ($data['bank_account'] && !preg_match('/^\d{20}$/', $data['bank_account'])) {
+            $errors['bank_account'] = "Bank hisobraqami 20 ta raqamdan iborat bo'lishi kerak!";
+        }
+        if ($data['mfo'] && !preg_match('/^\d{5}$/', $data['mfo'])) {
+            $errors['mfo'] = "Bank MFO kodi 5 ta raqamdan iborat bo'lishi kerak!";
+        }
+
+        return [$data, $errors];
     }
 }

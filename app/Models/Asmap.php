@@ -8,6 +8,12 @@ use PDO;
 
 class Asmap
 {
+    public const STATUSES = [
+        'active' => 'Faol reysda',
+        'maintenance' => "Ta'mirda",
+        'inactive' => 'Nofaol',
+    ];
+
     public static function count(?int $companyId = null, ?string $search = null): int
     {
         $pdo = Database::getConnection();
@@ -118,6 +124,33 @@ class Asmap
         return array_map([self::class, 'formatRowStatuses'], $rows);
     }
 
+    /** Butun ro'yxat bo'yicha (faqat joriy sahifa emas) balans va arenda sonlari. */
+    public static function ownershipStats(?int $companyId = null, ?string $search = null): array
+    {
+        $balance = 0;
+        $total = self::count($companyId, $search);
+        foreach (self::all($companyId, $search, max(1, $total)) as $u) {
+            if ($u['vehicle_is_balance'] && (empty($u['trailer_id']) || $u['trailer_is_balance'])) {
+                $balance++;
+            }
+        }
+        return ['balance' => $balance, 'lease' => $total - $balance];
+    }
+
+    public static function countByDriver(int $driverId): int
+    {
+        $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM asmap_units WHERE driver_id = ?');
+        $stmt->execute([$driverId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    public static function countByVehicle(int $vehicleId): int
+    {
+        $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM asmap_units WHERE vehicle_id = ? OR trailer_id = ?');
+        $stmt->execute([$vehicleId, $vehicleId]);
+        return (int)$stmt->fetchColumn();
+    }
+
     public static function find(int $id): ?array
     {
         $pdo = Database::getConnection();
@@ -172,7 +205,7 @@ class Asmap
     {
         $pdo = Database::getConnection();
 
-        $asmapNumber = !empty($data['asmap_number']) ? trim($data['asmap_number']) : self::getNextAsmapNumber();
+        $asmapNumber = self::getNextAsmapNumber();
 
         $stmt = $pdo->prepare("
             INSERT INTO asmap_units (
@@ -314,6 +347,7 @@ class Asmap
     private static function formatRowStatuses(array $row): array
     {
         $now = new DateTime('today');
+        $row['status_label'] = self::STATUSES[$row['status']] ?? $row['status'];
 
         // Mashina litsenziya holati
         if (!empty($row['vehicle_license_end_date'])) {

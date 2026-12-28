@@ -740,20 +740,20 @@ function buildSummary() {
     const container = document.getElementById('summaryCardsContainer');
     const form = document.getElementById('vehicleWizardForm');
 
-    const tPlate = form.querySelector('[name="tractor_plate_number"]').value;
-    const tModel = form.querySelector('[name="tractor_model"]').value;
-    const tSerial = form.querySelector('[name="tractor_serial_number"]').value;
-    const tLic = form.querySelector('[name="tractor_license_number"]').value;
-    const tLicEnd = form.querySelector('[name="tractor_license_end_date"]').value;
+    const tPlate = window.esc(form.querySelector('[name="tractor_plate_number"]').value);
+    const tModel = window.esc(form.querySelector('[name="tractor_model"]').value);
+    const tSerial = window.esc(form.querySelector('[name="tractor_serial_number"]').value);
+    const tLic = window.esc(form.querySelector('[name="tractor_license_number"]').value);
+    const tLicEnd = window.esc(form.querySelector('[name="tractor_license_end_date"]').value);
 
-    const trType = form.querySelector('[name="trailer_type"]:checked').value;
+    const trType = window.esc(form.querySelector('[name="trailer_type"]:checked').value);
     const isBuiltIn = (trType === 'Tirkama');
-    const trPlate = form.querySelector('[name="trailer_plate_number"]').value;
-    const trModel = form.querySelector('[name="trailer_model"]').value;
-    const trCust = form.querySelector('[name="trailer_customs_number"]').value;
-    const trCustEnd = form.querySelector('[name="trailer_customs_end_date"]').value;
-    const trWeight = form.querySelector('[name="trailer_max_weight"]').value;
-    const trVolume = form.querySelector('[name="trailer_max_volume"]').value;
+    const trPlate = window.esc(form.querySelector('[name="trailer_plate_number"]').value);
+    const trModel = window.esc(form.querySelector('[name="trailer_model"]').value);
+    const trCust = window.esc(form.querySelector('[name="trailer_customs_number"]').value);
+    const trCustEnd = window.esc(form.querySelector('[name="trailer_customs_end_date"]').value);
+    const trWeight = window.esc(form.querySelector('[name="trailer_max_weight"]').value);
+    const trVolume = window.esc(form.querySelector('[name="trailer_max_volume"]').value);
 
     const aggregateTitle = isBuiltIn 
         ? "Yagona avtotransport (Yuk qismi o'zida — Isuzu, Ford va hk)"
@@ -797,6 +797,8 @@ function buildSummary() {
                     <div><span class="text-slate-400">Rusumi:</span> <strong>${trModel}</strong></div>
                     <div><span class="text-slate-400">Bojxona tasdig'i:</span> <strong>${trCust}</strong> (tugash: ${trCustEnd})</div>
                     <div><span class="text-slate-400">Sig'im va og'irlik:</span> <strong>${trWeight} t / ${trVolume} m³</strong></div>
+                </div>
+            </div>
         </div>
     `;
 }
@@ -870,6 +872,11 @@ document.getElementById('vehicleWizardForm').addEventListener('keydown', functio
 });
 
 document.addEventListener('DOMContentLoaded', function() {
+    const oldInput = <?= \App\Core\View::js($old ?? null) ?>;
+    if (oldInput) {
+        window.restoreForm(document.getElementById('vehicleWizardForm'), oldInput);
+        window.handleTrailerTypeChange(oldInput.trailer_type || 'Yarim tirkama');
+    }
     showStep(1);
     setupDatePickers();
 });

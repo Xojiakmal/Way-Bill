@@ -60,7 +60,7 @@ window.initSearchableCombobox = function(options) {
         if (matches.length === 0) {
             dropdown.innerHTML = `
                 <div class="p-3 text-center text-xs text-slate-400 dark:text-slate-500">
-                    "${query}" bo'yicha hech narsa topilmadi.
+                    "${escapeHtml(query)}" bo'yicha hech narsa topilmadi.
                 </div>
             `;
         } else {

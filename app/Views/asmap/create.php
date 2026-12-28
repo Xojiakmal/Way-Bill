@@ -378,9 +378,10 @@ $semiTrailersJson = array_map(fn($tr) => [
 
 <script>
 let currentStepIndex = 1;
-const driversList = <?= json_encode($driversJson, JSON_UNESCAPED_UNICODE) ?>;
-const vehiclesList = <?= json_encode($vehiclesJson, JSON_UNESCAPED_UNICODE) ?>;
-const semiTrailersList = <?= json_encode($semiTrailersJson, JSON_UNESCAPED_UNICODE) ?>;
+const oldInput = <?= \App\Core\View::js($old ?? null) ?>;
+const driversList = <?= \App\Core\View::js($driversJson) ?>;
+const vehiclesList = <?= \App\Core\View::js($vehiclesJson) ?>;
+const semiTrailersList = <?= \App\Core\View::js($semiTrailersJson) ?>;
 
 let driverCombobox = null;
 let vehicleCombobox = null;
@@ -564,21 +565,21 @@ function renderSummaryReview() {
     const vehicleId = document.getElementById('vehicle_id_input').value;
     const trailerId = document.getElementById('trailer_id_input').value;
 
-    const d = driversList.find(x => String(x.id) === String(driverId));
-    const v = vehiclesList.find(x => String(x.id) === String(vehicleId));
-    const tr = semiTrailersList.find(x => String(x.id) === String(trailerId));
+    const d = window.escDeep(driversList.find(x => String(x.id) === String(driverId)));
+    const v = window.escDeep(vehiclesList.find(x => String(x.id) === String(vehicleId)));
+    const tr = window.escDeep(semiTrailersList.find(x => String(x.id) === String(trailerId)));
 
     const vIsBalance = document.getElementById('vehicle_is_balance').checked;
-    const vLeaseNum = document.getElementById('vehicle_lease_number').value.trim();
-    const vStart = document.getElementById('vehicle_lease_start_date').value.trim();
-    const vEnd = document.getElementById('vehicle_lease_end_date').value.trim();
+    const vLeaseNum = window.esc(document.getElementById('vehicle_lease_number').value.trim());
+    const vStart = window.esc(document.getElementById('vehicle_lease_start_date').value.trim());
+    const vEnd = window.esc(document.getElementById('vehicle_lease_end_date').value.trim());
 
     const trIsBalance = document.getElementById('trailer_is_balance').checked;
-    const trLeaseNum = document.getElementById('trailer_lease_number').value.trim();
-    const trStart = document.getElementById('trailer_lease_start_date').value.trim();
-    const trEnd = document.getElementById('trailer_lease_end_date').value.trim();
+    const trLeaseNum = window.esc(document.getElementById('trailer_lease_number').value.trim());
+    const trStart = window.esc(document.getElementById('trailer_lease_start_date').value.trim());
+    const trEnd = window.esc(document.getElementById('trailer_lease_end_date').value.trim());
 
-    const notes = document.getElementById('notes_input').value.trim();
+    const notes = window.esc(document.getElementById('notes_input').value.trim());
 
     container.innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -675,5 +676,16 @@ document.addEventListener('DOMContentLoaded', function() {
         containerId: 'trailerCombobox',
         items: semiTrailersList
     });
+
+    if (oldInput) {
+        window.restoreForm(document.getElementById('asmapWizardForm'), oldInput);
+        driverCombobox.setValue(oldInput.driver_id || '');
+        vehicleCombobox.setValue(oldInput.vehicle_id || '');
+        if (oldInput.trailer_id) trailerCombobox.setValue(oldInput.trailer_id);
+        window.toggleVehicleLease(document.getElementById('vehicle_is_balance').checked);
+        window.toggleTrailerLease(document.getElementById('trailer_is_balance').checked);
+        // Tanlovlar tiklangach xatolar odatda arenda qismida bo'ladi
+        showStep(oldInput.driver_id ? 2 : 1);
+    }
 });
 </script>

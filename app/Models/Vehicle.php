@@ -309,10 +309,19 @@ class Vehicle
     public static function delete(int $id): bool
     {
         $pdo = Database::getConnection();
-        // Bog'langan juftlik bo'lsa paired_vehicle_id ni null qilish
-        $pdo->exec("UPDATE vehicles SET paired_vehicle_id = NULL WHERE paired_vehicle_id = {$id}");
-        $stmt = $pdo->prepare("DELETE FROM vehicles WHERE id = :id");
-        return $stmt->execute([':id' => $id]);
+        $pdo->beginTransaction();
+        try {
+            // Bog'langan juftlik bo'lsa paired_vehicle_id ni null qilish
+            $stmt = $pdo->prepare("UPDATE vehicles SET paired_vehicle_id = NULL WHERE paired_vehicle_id = :id");
+            $stmt->execute([':id' => $id]);
+            $stmt = $pdo->prepare("DELETE FROM vehicles WHERE id = :id");
+            $stmt->execute([':id' => $id]);
+            $pdo->commit();
+            return $stmt->rowCount() > 0;
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
     }
 
     public static function calculateExpiryStatus(?string $dateStr): array
@@ -321,6 +330,7 @@ class Vehicle
             return [
                 'status' => 'none',
                 'label' => 'Mavjud emas',
+                'short_label' => 'Mavjud emas',
                 'badge_class' => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                 'days' => null
             ];

@@ -12,8 +12,9 @@ class Request
 
     public function __construct()
     {
-        $this->get = $_GET;
-        $this->post = $_POST;
+        // Formalar faqat oddiy qiymat yuboradi, massivlar (?search[]=x) tashlab yuboriladi
+        $this->get = array_filter($_GET, 'is_scalar');
+        $this->post = array_filter($_POST, 'is_scalar');
         $this->server = $_SERVER;
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
@@ -74,7 +75,9 @@ class Request
         if ($this->jsonBody === null) {
             $input = file_get_contents('php://input');
             $decoded = json_decode($input, true);
-            $this->jsonBody = is_array($decoded) ? $decoded : null;
+            $this->jsonBody = is_array($decoded)
+                ? array_filter($decoded, fn($v) => $v === null || is_scalar($v))
+                : null;
         }
         return $this->jsonBody;
     }
@@ -101,6 +104,14 @@ class Request
     public function removeSession(string $key): void
     {
         unset($this->session[$key]);
+    }
+
+    /** Sessiyadagi qiymatni bir marta o'qiydi va o'chiradi (xatodan keyin formani tiklash uchun). */
+    public function pullSession(string $key, $default = null)
+    {
+        $value = $this->session[$key] ?? $default;
+        unset($this->session[$key]);
+        return $value;
     }
 
     public function setFlash(string $type, string $message): void

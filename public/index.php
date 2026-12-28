@@ -4,7 +4,28 @@ declare(strict_types=1);
 
 // Xatoliklarni ko'rsatish sozlamalari
 error_reporting(E_ALL);
-ini_set('display_errors', '1');
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+date_default_timezone_set('Asia/Tashkent');
+
+// Kutilmagan xato: tafsiloti logga yoziladi, foydalanuvchiga umumiy xabar chiqadi
+set_exception_handler(function (Throwable $e) {
+    error_log((string)$e);
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'message' => 'Serverda xatolik yuz berdi.', 'error' => 'Serverda xatolik yuz berdi.']);
+        return;
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!DOCTYPE html><meta charset="utf-8"><title>Xatolik</title>'
+        . '<p style="font-family:sans-serif;margin:3rem">Serverda xatolik yuz berdi. <a href="/">Bosh sahifaga qaytish</a></p>';
+});
 
 // Autoloading: PSR-4 uslubida App\... ni app/... ga bog'laymiz
 spl_autoload_register(function ($class) {

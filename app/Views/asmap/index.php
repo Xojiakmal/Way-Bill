@@ -137,8 +137,8 @@
                                         <?= htmlspecialchars($u['asmap_number']) ?>
                                     </div>
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold mt-1 <?= $u['status'] === 'active' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-100 text-slate-600' ?>">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                        Faol reysda
+                                        <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                                        <?= htmlspecialchars($u['status_label']) ?>
                                     </span>
                                 </td>
 
@@ -229,6 +229,24 @@
                                             </div>
                                         <?php endif; ?>
 
+                                        <?php if ($trLic): ?>
+                                            <div class="text-[11px] flex items-center gap-1">
+                                                <span class="text-slate-400">Tirkama litsenziyasi:</span>
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold <?= $trLic['badge_class'] ?>">
+                                                    <?= $trLic['short_label'] ?>
+                                                </span>
+                                            </div>
+                                        <?php endif; ?>
+
+                                        <?php if ($trLease): ?>
+                                            <div class="text-[11px] flex items-center gap-1">
+                                                <span class="text-slate-400">Tirkama arendasi:</span>
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold <?= $trLease['badge_class'] ?>">
+                                                    <?= $trLease['short_label'] ?>
+                                                </span>
+                                            </div>
+                                        <?php endif; ?>
+
                                         <?php if ($trCust): ?>
                                             <div class="text-[11px] flex items-center gap-1">
                                                 <span class="text-slate-400">Bojxona:</span>
@@ -298,6 +316,13 @@ window.closeEditAsmapModal = function() {
     document.getElementById('editAsmapModal').classList.add('hidden');
 };
 
+const asmapStatuses = <?= \App\Core\View::js(\App\Models\Asmap::STATUSES) ?>;
+
+// Bazadagi yyyy-mm-dd sanani formadagi dd-mm-yyyy ko'rinishiga o'tkazadi
+function toDisplayDate(value) {
+    return value ? value.slice(0, 10).split('-').reverse().join('-') : '';
+}
+
 window.openEditAsmapModal = async function(asmapId) {
     const modal = document.getElementById('editAsmapModal');
     const container = document.getElementById('editAsmapModalContent');
@@ -306,7 +331,7 @@ window.openEditAsmapModal = async function(asmapId) {
 
     try {
         const res = await fetch('/asmap/' + asmapId + '/edit', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-        const data = await res.json();
+        const data = window.escDeep(await res.json());
         if (!data.success || !data.unit) {
             container.innerHTML = '<div class="text-center text-rose-500 py-6">Ma\'lumotlarni yuklab bo\'lmadi.</div>';
             return;
@@ -371,11 +396,11 @@ window.openEditAsmapModal = async function(asmapId) {
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Olingan sana:</label>
-                                <input type="text" name="vehicle_lease_start_date" data-format="date" value="${u.vehicle_lease_start_date || ''}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
+                                <input type="text" name="vehicle_lease_start_date" data-format="date" value="${toDisplayDate(u.vehicle_lease_start_date)}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Tugash sanasi:</label>
-                                <input type="text" name="vehicle_lease_end_date" data-format="date" value="${u.vehicle_lease_end_date || ''}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
+                                <input type="text" name="vehicle_lease_end_date" data-format="date" value="${toDisplayDate(u.vehicle_lease_end_date)}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
                             </div>
                         </div>
                     </div>
@@ -408,13 +433,21 @@ window.openEditAsmapModal = async function(asmapId) {
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Olingan sana:</label>
-                                <input type="text" name="trailer_lease_start_date" data-format="date" value="${u.trailer_lease_start_date || ''}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
+                                <input type="text" name="trailer_lease_start_date" data-format="date" value="${toDisplayDate(u.trailer_lease_start_date)}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Tugash sanasi:</label>
-                                <input type="text" name="trailer_lease_end_date" data-format="date" value="${u.trailer_lease_end_date || ''}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
+                                <input type="text" name="trailer_lease_end_date" data-format="date" value="${toDisplayDate(u.trailer_lease_end_date)}" placeholder="dd-mm-yyyy" class="date-input w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-mono">
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Holati -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">Holati</label>
+                        <select name="status" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            ${Object.entries(asmapStatuses).map(([key, label]) => `<option value="${key}" ${key === u.status ? 'selected' : ''}>${window.esc(label)}</option>`).join('')}
+                        </select>
                     </div>
 
                     <!-- Izohlar -->
@@ -423,6 +456,8 @@ window.openEditAsmapModal = async function(asmapId) {
                         <input type="text" name="notes" value="${u.notes || ''}" placeholder="Masalan: Toshkent-Almati yo'nalishi" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100">
                     </div>
                 </div>
+
+                <div id="editAsmapErrors" class="hidden mt-4 p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-xl text-xs space-y-1"></div>
 
                 <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
                     <button type="button" onclick="window.closeEditAsmapModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-xl transition">
@@ -474,7 +509,11 @@ window.submitEditAsmap = async function(e, id) {
         if (data.success) {
             window.location.reload();
         } else {
-            alert(data.message || 'Xatolik yuz berdi');
+            const box = document.getElementById('editAsmapErrors');
+            const errors = Object.values(data.errors || {});
+            box.innerHTML = (errors.length ? errors : [data.message || data.error || 'Xatolik yuz berdi'])
+                .map(text => `<div>${window.esc(text)}</div>`).join('');
+            box.classList.remove('hidden');
         }
     } catch (err) {
         form.submit();

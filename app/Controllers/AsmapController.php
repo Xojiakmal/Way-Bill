@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Core\DateHelper;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
@@ -9,7 +10,6 @@ use App\Models\Asmap;
 use App\Models\Company;
 use App\Models\Driver;
 use App\Models\Vehicle;
-use DateTime;
 
 class AsmapController
 {
@@ -27,16 +27,7 @@ class AsmapController
         $total = Asmap::count($companyIdFilter, $search ?: null);
         $units = Asmap::all($companyIdFilter, $search ?: null, $perPage, $offset);
 
-        // Qo'shimcha statistika
-        $balanceCount = 0;
-        $leaseCount = 0;
-        foreach ($units as $u) {
-            if ($u['vehicle_is_balance'] && (empty($u['trailer_id']) || $u['trailer_is_balance'])) {
-                $balanceCount++;
-            } else {
-                $leaseCount++;
-            }
-        }
+        $stats = Asmap::ownershipStats($companyIdFilter, $search ?: null);
 
         View::render('asmap/index', [
             'title' => $company ? "ASMAP birliklari: {$company['name']}" : 'Barcha ASMAP xalqaro transport birliklari',
@@ -46,8 +37,8 @@ class AsmapController
             'page' => $page,
             'perPage' => $perPage,
             'search' => $search,
-            'balanceCount' => $balanceCount,
-            'leaseCount' => $leaseCount
+            'balanceCount' => $stats['balance'],
+            'leaseCount' => $stats['lease']
         ]);
     }
 
@@ -80,7 +71,8 @@ class AsmapController
             'drivers' => $drivers,
             'vehicles' => $vehicles,
             'semiTrailers' => $semiTrailers,
-            'nextAsmapNumber' => $nextAsmapNumber
+            'nextAsmapNumber' => $nextAsmapNumber,
+            'old' => $request->pullSession('old_asmap_input')
         ]);
     }
 
@@ -92,8 +84,14 @@ class AsmapController
             Response::redirect('/companies');
         }
 
+        if (!Company::find($companyId)) {
+            $request->setFlash('error', 'Bunday kompaniya mavjud emas!');
+            Response::redirect('/companies');
+        }
+
         $data = $request->all();
-        $errors = $this->validateAsmapData($data);
+        $data['status'] = $data['status'] ?? 'active';
+        $errors = $this->validateAsmapData($data, $companyId);
 
         if (!empty($errors)) {
             if ($request->isAjax()) {
@@ -105,15 +103,15 @@ class AsmapController
             }
             $request->setSession('old_asmap_input', $data);
             $request->setFlash('error', implode('<br>', $errors));
-            Response::back();
+            Response::back('/asmap');
         }
 
         // Sanalarni to'g'irlash
         $data['company_id'] = $companyId;
-        $data['vehicle_lease_start_date'] = $this->parseDate($data['vehicle_lease_start_date'] ?? null);
-        $data['vehicle_lease_end_date'] = $this->parseDate($data['vehicle_lease_end_date'] ?? null);
-        $data['trailer_lease_start_date'] = $this->parseDate($data['trailer_lease_start_date'] ?? null);
-        $data['trailer_lease_end_date'] = $this->parseDate($data['trailer_lease_end_date'] ?? null);
+        $data['vehicle_lease_start_date'] = DateHelper::parse($data['vehicle_lease_start_date'] ?? null);
+        $data['vehicle_lease_end_date'] = DateHelper::parse($data['vehicle_lease_end_date'] ?? null);
+        $data['trailer_lease_start_date'] = DateHelper::parse($data['trailer_lease_start_date'] ?? null);
+        $data['trailer_lease_end_date'] = DateHelper::parse($data['trailer_lease_end_date'] ?? null);
 
         $id = Asmap::create($data);
 
@@ -189,7 +187,8 @@ class AsmapController
         }
 
         $data = $request->all();
-        $errors = $this->validateAsmapData($data, true);
+        $data['status'] = $data['status'] ?? $unit['status'];
+        $errors = $this->validateAsmapData($data, (int)$unit['company_id']);
 
         if (!empty($errors)) {
             if ($request->isAjax()) {
@@ -200,13 +199,13 @@ class AsmapController
                 ], 422);
             }
             $request->setFlash('error', implode('<br>', $errors));
-            Response::back();
+            Response::back('/asmap');
         }
 
-        $data['vehicle_lease_start_date'] = $this->parseDate($data['vehicle_lease_start_date'] ?? null);
-        $data['vehicle_lease_end_date'] = $this->parseDate($data['vehicle_lease_end_date'] ?? null);
-        $data['trailer_lease_start_date'] = $this->parseDate($data['trailer_lease_start_date'] ?? null);
-        $data['trailer_lease_end_date'] = $this->parseDate($data['trailer_lease_end_date'] ?? null);
+        $data['vehicle_lease_start_date'] = DateHelper::parse($data['vehicle_lease_start_date'] ?? null);
+        $data['vehicle_lease_end_date'] = DateHelper::parse($data['vehicle_lease_end_date'] ?? null);
+        $data['trailer_lease_start_date'] = DateHelper::parse($data['trailer_lease_start_date'] ?? null);
+        $data['trailer_lease_end_date'] = DateHelper::parse($data['trailer_lease_end_date'] ?? null);
 
         Asmap::update((int)$id, $data);
 
@@ -234,9 +233,13 @@ class AsmapController
         Response::redirect('/asmap');
     }
 
-    private function validateAsmapData(array $data, bool $isUpdate = false): array
+    private function validateAsmapData(array &$data, int $companyId): array
     {
         $errors = [];
+
+        if (!isset(Asmap::STATUSES[$data['status'] ?? ''])) {
+            $errors['status'] = "Noto'g'ri holat tanlandi.";
+        }
 
         // 1. Haydovchi
         $driverId = (int)($data['driver_id'] ?? 0);
@@ -246,6 +249,8 @@ class AsmapController
             $driver = Driver::find($driverId);
             if (!$driver) {
                 $errors['driver_id'] = 'Tanlangan haydovchi topilmadi.';
+            } elseif (!empty($driver['company_id']) && (int)$driver['company_id'] !== $companyId) {
+                $errors['driver_id'] = 'Tanlangan haydovchi boshqa kompaniyaga tegishli.';
             }
         }
 
@@ -258,6 +263,10 @@ class AsmapController
             $vehicle = Vehicle::find($vehicleId);
             if (!$vehicle) {
                 $errors['vehicle_id'] = 'Tanlangan transport vositasi topilmadi.';
+            } elseif ((int)$vehicle['company_id'] !== $companyId) {
+                $errors['vehicle_id'] = 'Tanlangan transport vositasi boshqa kompaniyaga tegishli.';
+            } elseif ($vehicle['type'] === Vehicle::TYPE_SEMI_TRAILER) {
+                $errors['vehicle_id'] = 'Yarim tirkama asosiy mashina bo\'la olmaydi.';
             }
         }
 
@@ -272,8 +281,17 @@ class AsmapController
                 $trailer = Vehicle::find($trailerId);
                 if (!$trailer) {
                     $errors['trailer_id'] = 'Tanlangan yarim tirkama topilmadi.';
+                } elseif ((int)$trailer['company_id'] !== $companyId) {
+                    $errors['trailer_id'] = 'Tanlangan tirkama boshqa kompaniyaga tegishli.';
+                } elseif ($trailerId === $vehicleId || $trailer['type'] === Vehicle::TYPE_TRACTOR) {
+                    $errors['trailer_id'] = 'Tirkama o\'rniga tortuvchi yoki asosiy mashinaning o\'zi tanlangan.';
                 }
             }
+        } elseif ($vehicle) {
+            // Yuk qismi o'zida bo'lgan mashinaga alohida tirkama biriktirilmaydi
+            $trailerId = null;
+            $data['trailer_id'] = '';
+            $data['trailer_is_balance'] = '1';
         }
 
         // 4. Asosiy mashina Arenda holati tekshiruvi (agar balansda bo'lmasa)
@@ -286,8 +304,8 @@ class AsmapController
                 $errors['vehicle_lease_number'] = 'Arenda raqami kamida 3 ta belgidan iborat bo\'lishi kerak.';
             }
 
-            $startDate = $this->parseDate($data['vehicle_lease_start_date'] ?? null);
-            $endDate = $this->parseDate($data['vehicle_lease_end_date'] ?? null);
+            $startDate = DateHelper::parse($data['vehicle_lease_start_date'] ?? null);
+            $endDate = DateHelper::parse($data['vehicle_lease_end_date'] ?? null);
 
             if (!$startDate) {
                 $errors['vehicle_lease_start_date'] = 'Arenda boshlanish sanasini to\'g\'ri kiriting (dd-mm-yyyy).';
@@ -309,8 +327,8 @@ class AsmapController
                     $errors['trailer_lease_number'] = 'Tirkama balansda bo\'lmasa, tirkama arenda raqamini kiritish majburiy.';
                 }
 
-                $trStartDate = $this->parseDate($data['trailer_lease_start_date'] ?? null);
-                $trEndDate = $this->parseDate($data['trailer_lease_end_date'] ?? null);
+                $trStartDate = DateHelper::parse($data['trailer_lease_start_date'] ?? null);
+                $trEndDate = DateHelper::parse($data['trailer_lease_end_date'] ?? null);
 
                 if (!$trStartDate) {
                     $errors['trailer_lease_start_date'] = 'Tirkama arenda boshlanish sanasini kiriting (dd-mm-yyyy).';
@@ -325,31 +343,5 @@ class AsmapController
         }
 
         return $errors;
-    }
-
-    private function parseDate(?string $value): ?string
-    {
-        if (empty($value)) {
-            return null;
-        }
-
-        $clean = trim($value);
-
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $clean)) {
-            return $clean;
-        }
-
-        if (preg_match('/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{4})$/', $clean, $matches)) {
-            $day = (int)$matches[1];
-            $month = (int)$matches[2];
-            $year = (int)$matches[3];
-
-            if (checkdate($month, $day, $year)) {
-                return sprintf('%04d-%02d-%02d', $year, $month, $day);
-            }
-        }
-
-        $ts = strtotime($clean);
-        return $ts ? date('Y-m-d', $ts) : null;
     }
 }

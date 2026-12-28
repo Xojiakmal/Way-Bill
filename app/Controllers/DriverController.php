@@ -2,9 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Core\DateHelper;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
+use App\Models\Asmap;
 use App\Models\Company;
 use App\Models\Driver;
 use App\Models\Vehicle;
@@ -45,7 +47,7 @@ class DriverController
         $nextSeqNumber = Driver::getNextContractSeqNumber();
         $companies = Company::all();
         $coupledPairs = Vehicle::getCoupledPairs();
-        $oldInput = $request->session('old_driver_input', []);
+        $oldInput = $request->pullSession('old_driver_input', []);
 
         View::render('drivers/create', [
             'title' => 'Yangi haydovchi qo\'shish',
@@ -60,6 +62,58 @@ class DriverController
     public function store(Request $request): void
     {
         $data = $request->all();
+        [$driverData, $errors] = $this->validateDriverData($data);
+
+        if (!empty($errors)) {
+            $request->setSession('old_driver_input', $data);
+            $request->setFlash('error', implode('<br>', $errors));
+            Response::back('/drivers');
+        }
+
+        Driver::create($driverData);
+        $request->removeSession('old_driver_input');
+        $request->setFlash('success', "Haydovchi \"{$driverData['full_name']}\" muvaffaqiyatli saqlandi! (Mehnat shartnomasi № {$driverData['contract_seq_number']})");
+
+        Response::redirect('/drivers');
+    }
+
+    public function show(Request $request, string $id): void
+    {
+        $driver = Driver::find((int)$id);
+        if (!$driver) {
+            Response::json(['success' => false, 'error' => 'Haydovchi topilmadi!'], 404);
+        }
+
+        Response::json([
+            'success' => true,
+            'driver' => $driver
+        ]);
+    }
+
+    public function delete(Request $request, string $id): void
+    {
+        $driver = Driver::find((int)$id);
+        if ($driver) {
+            $usedCount = Asmap::countByDriver((int)$id);
+            if ($usedCount > 0) {
+                $request->setFlash('error', "Haydovchi \"{$driver['full_name']}\" o'chirilmadi: u {$usedCount} ta ASMAP birligiga biriktirilgan. Avval shu birliklarda haydovchini almashtiring yoki birlikni o'chiring.");
+                Response::redirect('/drivers');
+            }
+            Driver::delete((int)$id);
+            $request->setFlash('success', "Haydovchi \"{$driver['full_name']}\" o'chirildi.");
+        } else {
+            $request->setFlash('error', 'Haydovchi topilmadi.');
+        }
+
+        Response::redirect('/drivers');
+    }
+
+    /**
+     * Yaratish va tahrirlash uchun umumiy tekshiruv.
+     * @return array{0: array, 1: array} [tayyor ma'lumot, xatolar]
+     */
+    private function validateDriverData(array $data): array
+    {
         $errors = [];
 
         // 1. Shaxsiy ma'lumotlar validatsiyasi
@@ -84,7 +138,7 @@ class DriverController
             $passportSeries = substr($cleanP, 0, 2) . ' ' . substr($cleanP, 2);
         }
 
-        $passportDate = $this->parseDate($data['passport_date'] ?? null);
+        $passportDate = DateHelper::parse($data['passport_date'] ?? null);
         if (!$passportDate) {
             $errors['passport_date'] = 'Pasport berilgan sanani to\'g\'ri kiriting (dd-mm-yyyy).';
         }
@@ -165,19 +219,13 @@ class DriverController
             }
         }
 
-        if (!empty($errors)) {
-            $request->setSession('old_driver_input', $data);
-            $request->setFlash('error', implode('<br>', $errors));
-            Response::back();
+        // Kompaniya ixtiyoriy: bo'sh qoldirilsa haydovchi mustaqil saqlanadi
+        $companyId = (int)($data['company_id'] ?? 0) ?: null;
+        if ($companyId && !Company::find($companyId)) {
+            $errors['company_id'] = 'Tanlangan kompaniya topilmadi.';
         }
 
-        // Kompaniya ID sini aniqlash
-        $companyId = !empty($data['company_id']) ? (int)$data['company_id'] : (int)$request->session('selected_company_id', 0);
-        if ($companyId <= 0) {
-            $companyId = null;
-        }
-
-        $driverData = [
+        return [[
             'company_id' => $companyId,
             'full_name' => $fullName,
             'short_name' => $shortName,
@@ -196,61 +244,6 @@ class DriverController
             'trailer_id' => $trailerId,
             'lease_contract_number' => trim((string)($data['lease_contract_number'] ?? '')) ?: null,
             'contract_seq_number' => $seqNumber,
-        ];
-
-        Driver::create($driverData);
-        $request->removeSession('old_driver_input');
-        $request->setFlash('success', "Haydovchi \"{$fullName}\" muvaffaqiyatli saqlandi! (Mehnat shartnomasi № {$seqNumber})");
-
-        Response::redirect('/drivers');
-    }
-
-    public function show(Request $request, string $id): void
-    {
-        $driver = Driver::find((int)$id);
-        if (!$driver) {
-            Response::json(['success' => false, 'error' => 'Haydovchi topilmadi!'], 404);
-        }
-
-        Response::json([
-            'success' => true,
-            'driver' => $driver
-        ]);
-    }
-
-    public function delete(Request $request, string $id): void
-    {
-        $driver = Driver::find((int)$id);
-        if ($driver) {
-            Driver::delete((int)$id);
-            $request->setFlash('success', "Haydovchi \"{$driver['full_name']}\" o'chirildi.");
-        } else {
-            $request->setFlash('error', 'Haydovchi topilmadi.');
-        }
-
-        Response::redirect('/drivers');
-    }
-
-    private function parseDate(?string $value): ?string
-    {
-        if (empty($value)) {
-            return null;
-        }
-
-        $clean = trim($value);
-
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $clean)) {
-            return $clean;
-        }
-
-        if (preg_match('/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{4})$/', $clean, $matches)) {
-            $day = str_pad($matches[1], 2, '0', STR_PAD_LEFT);
-            $month = str_pad($matches[2], 2, '0', STR_PAD_LEFT);
-            $year = $matches[3];
-            return "{$year}-{$month}-{$day}";
-        }
-
-        $ts = strtotime($clean);
-        return $ts ? date('Y-m-d', $ts) : null;
+        ], $errors];
     }
 }

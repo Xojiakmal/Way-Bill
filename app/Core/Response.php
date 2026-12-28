@@ -18,10 +18,20 @@ class Response
         exit;
     }
 
-    public static function back(): void
+    /** Faqat shu saytning ichki yo'lini qaytaradi, tashqi manzil bo'lsa $default. */
+    public static function internalPath(?string $url, string $default = '/'): string
     {
-        $referer = $_SERVER['HTTP_REFERER'] ?? '/';
-        header("Location: {$referer}");
-        exit;
+        $url = trim((string)$url);
+        if ($url === '' || !preg_match('#^/(?![/\\\\])[^\x00-\x1f\\\\]*$#', $url)) {
+            return $default;
+        }
+        return $url;
+    }
+
+    public static function back(string $default = '/'): void
+    {
+        $parts = parse_url($_SERVER['HTTP_REFERER'] ?? '') ?: [];
+        $path = ($parts['path'] ?? '') . (isset($parts['query']) ? '?' . $parts['query'] : '');
+        self::redirect(self::internalPath($path, $default));
     }
 }

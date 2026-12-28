@@ -86,7 +86,7 @@
                     <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <div class="flex-1 font-medium"><?= $flashSuccess ?></div>
+                    <div class="flex-1 font-medium"><?= \App\Core\View::flashHtml($flashSuccess) ?></div>
                     <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
@@ -98,7 +98,7 @@
                     <svg class="w-5 h-5 text-rose-600 dark:text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <div class="flex-1 font-medium"><?= $flashError ?></div>
+                    <div class="flex-1 font-medium"><?= \App\Core\View::flashHtml($flashError) ?></div>
                     <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
@@ -110,7 +110,7 @@
                     <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <div class="flex-1 font-medium"><?= $flashInfo ?></div>
+                    <div class="flex-1 font-medium"><?= \App\Core\View::flashHtml($flashInfo) ?></div>
                     <button type="button" onclick="this.parentElement.remove()" class="text-blue-500 hover:text-blue-700">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
@@ -160,6 +160,34 @@
     </div>
 
     <script>
+    // innerHTML ga qo'yiladigan har qanday ma'lumot shu funksiyalardan o'tadi
+    window.esc = function(value) {
+        return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    };
+    window.escDeep = function(value) {
+        if (typeof value === 'string') return window.esc(value);
+        if (Array.isArray(value)) return value.map(window.escDeep);
+        if (value && typeof value === 'object') {
+            return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, window.escDeep(v)]));
+        }
+        return value;
+    };
+
+    // Xatodan keyin formani oldingi qiymatlar bilan to'ldiradi (hidden maydonlar va comboboxlar alohida tiklanadi)
+    window.restoreForm = function(form, old) {
+        if (!form || !old) return;
+        Array.from(form.elements).forEach(el => {
+            if (!el.name || el.type === 'hidden' || el.type === 'file') return;
+            if (el.type === 'checkbox') {
+                el.checked = el.name in old;
+            } else if (el.type === 'radio') {
+                if (el.name in old) el.checked = (el.value === String(old[el.name]));
+            } else if (el.name in old) {
+                el.value = old[el.name] ?? '';
+            }
+        });
+    };
+
     // Dark mode boshqaruvi
     window.toggleDarkMode = function() {
         const isDark = document.documentElement.classList.toggle('dark');
@@ -202,7 +230,7 @@
                 return;
             }
 
-            const v = data.vehicle;
+            const v = window.escDeep(data.vehicle);
             const isTractor = (v.type === 'Tortuvchi');
 
             container.innerHTML = `
@@ -297,7 +325,7 @@
                 return;
             }
 
-            const d = data.driver;
+            const d = window.escDeep(data.driver);
 
             container.innerHTML = `
                 <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
@@ -373,6 +401,8 @@
         } catch (err) {
             container.innerHTML = '<div class="text-center text-rose-500 py-6">Xatolik yuz berdi.</div>';
         }
+    };
+
     // ASMAP modali
     window.closeAsmapDetailModal = function() {
         document.getElementById('asmapDetailModal').classList.add('hidden');
@@ -392,7 +422,7 @@
                 return;
             }
 
-            const u = data.unit;
+            const u = window.escDeep(data.unit);
             const hasTrailer = !!u.trailer_id;
 
             container.innerHTML = `
@@ -405,7 +435,7 @@
                             <div class="flex items-center gap-2">
                                 <h3 class="text-lg font-bold text-slate-900 dark:text-white font-mono">${u.asmap_number}</h3>
                                 <span class="text-xs px-2.5 py-0.5 rounded-full ${u.status === 'active' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600'} font-semibold">
-                                    ${u.status === 'active' ? 'Faol reysda' : u.status}
+                                    ${u.status_label || u.status}
                                 </span>
                             </div>
                             <p class="text-xs text-slate-500 dark:text-slate-400">${u.company_name} (STIR: ${u.company_inn || '—'})</p>

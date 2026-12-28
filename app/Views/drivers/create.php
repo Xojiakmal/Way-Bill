@@ -651,16 +651,16 @@ function buildSummary() {
     const container = document.getElementById('driverSummaryContainer');
     const form = document.getElementById('driverWizardForm');
 
-    const fullName = form.querySelector('[name="full_name"]').value;
-    const shortName = form.querySelector('[name="short_name"]').value;
-    const passportSeries = form.querySelector('[name="passport_series"]').value;
-    const passportDate = form.querySelector('[name="passport_date"]').value;
-    const passportIssuer = form.querySelector('[name="passport_issuer"]').value;
-    const region = document.getElementById('region_value').value;
-    const district = form.querySelector('[name="district"]').value;
-    const address = form.querySelector('[name="address"]').value;
-    const seqNum = form.querySelector('[name="contract_seq_number"]').value;
-    const lease = form.querySelector('[name="lease_contract_number"]').value;
+    const fullName = window.esc(form.querySelector('[name="full_name"]').value);
+    const shortName = window.esc(form.querySelector('[name="short_name"]').value);
+    const passportSeries = window.esc(form.querySelector('[name="passport_series"]').value);
+    const passportDate = window.esc(form.querySelector('[name="passport_date"]').value);
+    const passportIssuer = window.esc(form.querySelector('[name="passport_issuer"]').value);
+    const region = window.esc(document.getElementById('region_value').value);
+    const district = window.esc(form.querySelector('[name="district"]').value);
+    const address = window.esc(form.querySelector('[name="address"]').value);
+    const seqNum = window.esc(form.querySelector('[name="contract_seq_number"]').value);
+    const lease = window.esc(form.querySelector('[name="lease_contract_number"]').value);
 
     let vehSummary = '';
     if (currentVehicleMode === 'none') {
@@ -670,10 +670,10 @@ function buildSummary() {
             </div>
         `;
     } else if (currentVehicleMode === 'new') {
-        const tPlate = form.querySelector('[name="new_tractor_plate"]').value;
-        const tModel = form.querySelector('[name="new_tractor_model"]').value;
-        const trPlate = form.querySelector('[name="new_trailer_plate"]').value;
-        const trModel = form.querySelector('[name="new_trailer_model"]').value;
+        const tPlate = window.esc(form.querySelector('[name="new_tractor_plate"]').value);
+        const tModel = window.esc(form.querySelector('[name="new_tractor_model"]').value);
+        const trPlate = window.esc(form.querySelector('[name="new_trailer_plate"]').value);
+        const trModel = window.esc(form.querySelector('[name="new_trailer_model"]').value);
         vehSummary = `
             <div class="grid grid-cols-2 gap-3 text-xs">
                 <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -687,7 +687,7 @@ function buildSummary() {
             </div>
         `;
     } else {
-        const pairBadgeText = document.querySelector('#pairCombobox .selected-text')?.textContent || 'Tanlangan';
+        const pairBadgeText = window.esc(document.querySelector('#pairCombobox .selected-text')?.textContent || 'Tanlangan');
         vehSummary = `
             <div class="p-3 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-xl text-blue-900 dark:text-blue-200 text-xs font-semibold">
                 🔗 ${pairBadgeText}
@@ -836,24 +836,28 @@ document.addEventListener('DOMContentLoaded', function() {
     // Viloyat comboboxi (Enter bilan qidiruv)
     window.initSearchableCombobox({
         containerId: 'regionCombobox',
-        items: <?= json_encode($regionsJson) ?>,
-        initialValue: '<?= htmlspecialchars($old['region'] ?? '') ?>'
+        items: <?= \App\Core\View::js($regionsJson) ?>,
+        initialValue: <?= \App\Core\View::js($old['region'] ?? '') ?>
     });
 
     // Kompaniya comboboxi (Enter bilan qidiruv)
     window.initSearchableCombobox({
         containerId: 'companyCombobox',
-        items: <?= json_encode($companiesJson) ?>,
-        initialValue: '<?= htmlspecialchars((string)($old['company_id'] ?? ($selectedCompany['id'] ?? ''))) ?>'
+        items: <?= \App\Core\View::js($companiesJson) ?>,
+        initialValue: <?= \App\Core\View::js((string)($old['company_id'] ?? ($selectedCompany['id'] ?? ''))) ?>
     });
 
     // Avtopoezd comboboxi (Enter bilan qidiruv)
     window.initSearchableCombobox({
         containerId: 'pairCombobox',
-        items: <?= json_encode($pairsJson) ?>,
-        initialValue: '<?= htmlspecialchars((string)($old['coupled_pair_id'] ?? '')) ?>'
+        items: <?= \App\Core\View::js($pairsJson) ?>,
+        initialValue: <?= \App\Core\View::js((string)($old['coupled_pair_id'] ?? '')) ?>
     });
 
-    window.switchVehicleMode('existing');
+    const oldInput = <?= \App\Core\View::js($old ?: null) ?>;
+    if (oldInput) {
+        window.restoreForm(document.getElementById('driverWizardForm'), oldInput);
+    }
+    window.switchVehicleMode(oldInput?.vehicle_mode || 'existing');
 });
 </script>

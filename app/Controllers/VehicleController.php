@@ -2,12 +2,13 @@
 
 namespace App\Controllers;
 
+use App\Core\DateHelper;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
+use App\Models\Asmap;
 use App\Models\Company;
 use App\Models\Vehicle;
-use DateTime;
 
 class VehicleController
 {
@@ -59,7 +60,8 @@ class VehicleController
         View::render('vehicles/create_wizard', [
             'title' => 'Yangi avtopoezd qo\'shish (Tortuvchi + Yarim tirkama)',
             'company' => $company,
-            'vehicleTypes' => Vehicle::getTypes()
+            'vehicleTypes' => Vehicle::getTypes(),
+            'old' => $request->pullSession('old_vehicle_input')
         ]);
     }
 
@@ -150,19 +152,19 @@ class VehicleController
                 }
                 $request->setSession('old_vehicle_input', $data);
                 $request->setFlash('error', implode('<br>', $errors));
-                Response::back();
+                Response::back('/vehicles');
             }
 
             // Sanalarni Y-m-d formatiga o'tkazish
-            $tractorData['passport_date'] = $this->parseDate($tractorData['passport_date']);
-            $tractorData['license_start_date'] = $this->parseDate($tractorData['license_start_date']);
-            $tractorData['license_end_date'] = $this->parseDate($tractorData['license_end_date']);
+            $tractorData['passport_date'] = DateHelper::parse($tractorData['passport_date']);
+            $tractorData['license_start_date'] = DateHelper::parse($tractorData['license_start_date']);
+            $tractorData['license_end_date'] = DateHelper::parse($tractorData['license_end_date']);
 
-            $trailerData['passport_date'] = $this->parseDate($trailerData['passport_date']);
-            $trailerData['license_start_date'] = $this->parseDate($trailerData['license_start_date']);
-            $trailerData['license_end_date'] = $this->parseDate($trailerData['license_end_date']);
-            $trailerData['customs_start_date'] = $this->parseDate($trailerData['customs_start_date']);
-            $trailerData['customs_end_date'] = $this->parseDate($trailerData['customs_end_date']);
+            $trailerData['passport_date'] = DateHelper::parse($trailerData['passport_date']);
+            $trailerData['license_start_date'] = DateHelper::parse($trailerData['license_start_date']);
+            $trailerData['license_end_date'] = DateHelper::parse($trailerData['license_end_date']);
+            $trailerData['customs_start_date'] = DateHelper::parse($trailerData['customs_start_date']);
+            $trailerData['customs_end_date'] = DateHelper::parse($trailerData['customs_end_date']);
 
             $result = Vehicle::createPaired($companyId, $tractorData, $trailerData);
 
@@ -194,15 +196,15 @@ class VehicleController
             }
             $request->setSession('old_vehicle_input', $data);
             $request->setFlash('error', implode('<br>', $errors));
-            Response::back();
+            Response::back('/vehicles');
         }
 
         $data['company_id'] = $companyId;
-        $data['passport_date'] = $this->parseDate($data['passport_date'] ?? null);
-        $data['license_start_date'] = $this->parseDate($data['license_start_date'] ?? null);
-        $data['license_end_date'] = $this->parseDate($data['license_end_date'] ?? null);
-        $data['customs_start_date'] = $this->parseDate($data['customs_start_date'] ?? null);
-        $data['customs_end_date'] = $this->parseDate($data['customs_end_date'] ?? null);
+        $data['passport_date'] = DateHelper::parse($data['passport_date'] ?? null);
+        $data['license_start_date'] = DateHelper::parse($data['license_start_date'] ?? null);
+        $data['license_end_date'] = DateHelper::parse($data['license_end_date'] ?? null);
+        $data['customs_start_date'] = DateHelper::parse($data['customs_start_date'] ?? null);
+        $data['customs_end_date'] = DateHelper::parse($data['customs_end_date'] ?? null);
 
         $vehicleId = Vehicle::create($data);
         $request->removeSession('old_vehicle_input');
@@ -237,6 +239,11 @@ class VehicleController
     {
         $vehicle = Vehicle::find((int)$id);
         if ($vehicle) {
+            $usedCount = Asmap::countByVehicle((int)$id);
+            if ($usedCount > 0) {
+                $request->setFlash('error', "Mashina ({$vehicle['plate_number']}) o'chirilmadi: u {$usedCount} ta ASMAP birligida ishlatilyapti. Avval shu birliklarda mashinani almashtiring yoki birlikni o'chiring.");
+                Response::redirect('/vehicles');
+            }
             Vehicle::delete((int)$id);
             $request->setFlash('success', "Mashina ({$vehicle['plate_number']}) muvaffaqiyatli o'chirildi.");
         } else {
@@ -328,28 +335,6 @@ class VehicleController
         return $clean;
     }
 
-    public function parseDate(?string $dateStr): ?string
-    {
-        if (empty($dateStr)) {
-            return null;
-        }
-
-        $clean = trim($dateStr);
-        $clean = str_replace(['.', '/'], '-', $clean);
-
-        $d = DateTime::createFromFormat('d-m-Y', $clean);
-        if ($d && $d->format('d-m-Y') === $clean) {
-            return $d->format('Y-m-d');
-        }
-
-        $d2 = DateTime::createFromFormat('Y-m-d', $clean);
-        if ($d2 && $d2->format('Y-m-d') === $clean) {
-            return $d2->format('Y-m-d');
-        }
-
-        return null;
-    }
-
     /**
      * Birlashtirilgan Tortuvchi + Yarim tirkama / Tirkama validatsiyasi
      */
@@ -384,7 +369,7 @@ class VehicleController
         if (empty($tractor['passport_issuer'])) {
             $errors['tractor_passport_issuer'] = 'Tortuvchi texpasport bergan organni kiriting.';
         }
-        if (!$this->parseDate($tractor['passport_date'] ?? null)) {
+        if (!DateHelper::parse($tractor['passport_date'] ?? null)) {
             $errors['tractor_passport_date'] = 'Tortuvchi texpasport sanasi noto\'g\'ri (kun-oy-yil).';
         }
         if (empty($tractor['model'])) {
@@ -393,8 +378,8 @@ class VehicleController
         if (empty($tractor['license_number'])) {
             $errors['tractor_license_number'] = 'Tortuvchi litsenziya raqamini kiriting.';
         }
-        $tLicStart = $this->parseDate($tractor['license_start_date'] ?? null);
-        $tLicEnd = $this->parseDate($tractor['license_end_date'] ?? null);
+        $tLicStart = DateHelper::parse($tractor['license_start_date'] ?? null);
+        $tLicEnd = DateHelper::parse($tractor['license_end_date'] ?? null);
         if (!$tLicStart || !$tLicEnd) {
             $errors['tractor_license_date'] = 'Tortuvchi litsenziya sanalarini to\'liq kiriting.';
         } elseif ($tLicEnd < $tLicStart) {
@@ -449,7 +434,7 @@ class VehicleController
             if (empty($trailer['passport_issuer'])) {
                 $errors['trailer_passport_issuer'] = 'Yarim tirkama texpasport bergan organni kiriting.';
             }
-            if (!$this->parseDate($trailer['passport_date'] ?? null)) {
+            if (!DateHelper::parse($trailer['passport_date'] ?? null)) {
                 $errors['trailer_passport_date'] = 'Yarim tirkama texpasport sanasi noto\'g\'ri (kun-oy-yil).';
             }
             if (empty($trailer['model'])) {
@@ -458,8 +443,8 @@ class VehicleController
             if (empty($trailer['license_number'])) {
                 $errors['trailer_license_number'] = 'Yarim tirkama litsenziya raqamini kiriting.';
             }
-            $trLicStart = $this->parseDate($trailer['license_start_date'] ?? null);
-            $trLicEnd = $this->parseDate($trailer['license_end_date'] ?? null);
+            $trLicStart = DateHelper::parse($trailer['license_start_date'] ?? null);
+            $trLicEnd = DateHelper::parse($trailer['license_end_date'] ?? null);
             if (!$trLicStart || !$trLicEnd) {
                 $errors['trailer_license_date'] = 'Yarim tirkama litsenziya sanalarini to\'liq kiriting.';
             } elseif ($trLicEnd < $trLicStart) {
@@ -471,17 +456,21 @@ class VehicleController
         if (empty(trim($trailer['customs_number'] ?? ''))) {
             $errors['trailer_customs_number'] = 'Tirkama bojxona tasdiq raqamini kiriting.';
         }
-        $trCustStart = $this->parseDate($trailer['customs_start_date'] ?? null);
-        $trCustEnd = $this->parseDate($trailer['customs_end_date'] ?? null);
-        if (!$trCustStart || !$trCustEnd) {
-            $errors['trailer_customs_date'] = 'Tirkama bojxona tasdig\'i sanalarini to\'liq kiriting.';
-        } elseif ($trCustEnd < $trCustStart) {
+        $trCustStart = DateHelper::parse($trailer['customs_start_date'] ?? null);
+        $trCustEnd = DateHelper::parse($trailer['customs_end_date'] ?? null);
+        if (!$trCustEnd) {
+            $errors['trailer_customs_date'] = 'Tirkama bojxona tasdig\'i tugash sanasini to\'g\'ri kiriting (kun-oy-yil).';
+        } elseif (!$trCustStart && trim((string)($trailer['customs_start_date'] ?? '')) !== '') {
+            $errors['trailer_customs_date'] = 'Bojxona tasdig\'i olingan sanasi noto\'g\'ri (kun-oy-yil).';
+        } elseif ($trCustStart && $trCustEnd < $trCustStart) {
             $errors['trailer_customs_date'] = 'Bojxona tugash sanasi olingan sanadan oldin bo\'lishi mumkin emas.';
         }
 
         // Og'irlik va sig'im (ikkala tur uchun ham)
-        $weight = (float)($trailer['max_weight'] ?? 0);
-        $volume = (float)($trailer['max_volume'] ?? 0);
+        $trailer['max_weight'] = str_replace(',', '.', (string)($trailer['max_weight'] ?? ''));
+        $trailer['max_volume'] = str_replace(',', '.', (string)($trailer['max_volume'] ?? ''));
+        $weight = (float)$trailer['max_weight'];
+        $volume = (float)$trailer['max_volume'];
         if ($weight <= 0) {
             $errors['trailer_max_weight'] = 'Maksimal yuk og\'irligi 0 dan katta bo\'lishi kerak.';
         }
@@ -492,7 +481,7 @@ class VehicleController
         return $errors;
     }
 
-    private function validateVehicleData(array &$data): array
+    private function validateVehicleData(array &$data, ?int $excludeId = null): array
     {
         $errors = [];
         $type = trim($data['type'] ?? '');
@@ -525,20 +514,17 @@ class VehicleController
         if (empty($plateNumber)) {
             $errors['plate_number'] = 'Mashina raqamini kiritish majburiy.';
         } else {
-            if ($isTractor) {
-                $pattern1 = '/^\d{2}\s\d{3}\s[A-Z]{3}$/';
-                $pattern2 = '/^\d{2}\s[A-Z]\s\d{3}\s[A-Z]{2}$/';
-                if (!preg_match($pattern1, $plateNumber) && !preg_match($pattern2, $plateNumber)) {
-                    $errors['plate_number'] = 'Mashina raqami noto\'g\'ri formatda. Masalan: 40 444 JBA yoki 40 L 957 OB';
-                }
-            } else {
-                $pattern = '/^\d{2}\s\d{4}\s[A-Z]{2}$/';
-                if (!preg_match($pattern, $plateNumber)) {
-                    $errors['plate_number'] = 'Tirkama raqami noto\'g\'ri formatda. Masalan: 40 5530 BA';
-                }
+            $truckPlate = preg_match('/^\d{2}\s\d{3}\s[A-Z]{3}$/', $plateNumber) || preg_match('/^\d{2}\s[A-Z]\s\d{3}\s[A-Z]{2}$/', $plateNumber);
+            $trailerPlate = (bool)preg_match('/^\d{2}\s\d{4}\s[A-Z]{2}$/', $plateNumber);
+
+            if ($isTractor && !$truckPlate) {
+                $errors['plate_number'] = 'Mashina raqami noto\'g\'ri formatda. Masalan: 40 444 JBA yoki 40 L 957 OB';
+            } elseif (!$isTractor && !$trailerPlate && !($type === Vehicle::TYPE_TRAILER && $truckPlate)) {
+                // Tirkama yuk qismi o'zida bo'lgan mashina bo'lishi mumkin, unda raqam mashinaniki
+                $errors['plate_number'] = 'Tirkama raqami noto\'g\'ri formatda. Masalan: 40 5530 BA';
             }
 
-            if (empty($errors['plate_number']) && Vehicle::findByPlateNumber($plateNumber)) {
+            if (empty($errors['plate_number']) && Vehicle::findByPlateNumber($plateNumber, $excludeId, $type)) {
                 $errors['plate_number'] = 'Ushbu mashina raqami allaqachon ro\'yxatdan o\'tgan!';
             }
         }
@@ -553,7 +539,7 @@ class VehicleController
             $errors['passport_issuer'] = 'Texpasport bergan organni kiritish majburiy.';
         }
 
-        if (!$this->parseDate($data['passport_date'] ?? null)) {
+        if (!DateHelper::parse($data['passport_date'] ?? null)) {
             $errors['passport_date'] = 'Texpasport sanasi noto\'g\'ri formatda (kun-oy-yil).';
         }
 
@@ -565,8 +551,8 @@ class VehicleController
             $errors['license_number'] = 'Litsenziya raqamini kiritish majburiy.';
         }
 
-        $licStart = $this->parseDate($data['license_start_date'] ?? null);
-        $licEnd = $this->parseDate($data['license_end_date'] ?? null);
+        $licStart = DateHelper::parse($data['license_start_date'] ?? null);
+        $licEnd = DateHelper::parse($data['license_end_date'] ?? null);
 
         if (!$licStart || !$licEnd) {
             $errors['license_date'] = 'Litsenziya sanalarini to\'g\'ri kiriting.';
@@ -579,21 +565,26 @@ class VehicleController
                 $errors['customs_number'] = 'Bojxona tasdiq raqamini kiritish majburiy.';
             }
 
-            $custStart = $this->parseDate($data['customs_start_date'] ?? null);
-            $custEnd = $this->parseDate($data['customs_end_date'] ?? null);
+            $custStart = DateHelper::parse($data['customs_start_date'] ?? null);
+            $custEnd = DateHelper::parse($data['customs_end_date'] ?? null);
 
-            if (!$custStart || !$custEnd) {
-                $errors['customs_date'] = 'Bojxona tasdig\'i sanalarini to\'g\'ri kiriting.';
-            } elseif ($custEnd < $custStart) {
+            if (!$custEnd) {
+                $errors['customs_date'] = 'Bojxona tasdig\'i tugash sanasini to\'g\'ri kiriting (kun-oy-yil).';
+            } elseif (!$custStart && trim((string)($data['customs_start_date'] ?? '')) !== '') {
+                $errors['customs_date'] = 'Bojxona tasdig\'i olingan sanasi noto\'g\'ri (kun-oy-yil).';
+            } elseif ($custStart && $custEnd < $custStart) {
                 $errors['customs_date'] = 'Bojxona tugash sanasi olingan sanadan oldin bo\'la olmaydi.';
             }
 
-            $weight = (float)($data['max_weight'] ?? 0);
+            $data['max_weight'] = str_replace(',', '.', (string)($data['max_weight'] ?? ''));
+            $data['max_volume'] = str_replace(',', '.', (string)($data['max_volume'] ?? ''));
+
+            $weight = (float)$data['max_weight'];
             if ($weight <= 0) {
                 $errors['max_weight'] = 'Maksimal yuk og\'irligi musbat son bo\'lishi kerak.';
             }
 
-            $volume = (float)($data['max_volume'] ?? 0);
+            $volume = (float)$data['max_volume'];
             if ($volume <= 0) {
                 $errors['max_volume'] = 'Maksimal yuk sig\'imi musbat son bo\'lishi kerak.';
             }

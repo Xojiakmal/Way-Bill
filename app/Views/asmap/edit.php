@@ -136,8 +136,9 @@
                         Operatsion holati
                     </label>
                     <select name="status" id="status" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100">
-                        <option value="active" <?= ($unit['status'] ?? 'active') === 'active' ? 'selected' : '' ?>>Faol (Reysda / Xizmatda)</option>
-                        <option value="inactive" <?= ($unit['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Nofaol (Vaqtincha to'xtatilgan)</option>
+                        <?php foreach (\App\Models\Asmap::STATUSES as $key => $label): ?>
+                            <option value="<?= $key ?>" <?= $unit['status'] === $key ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
 
