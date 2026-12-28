@@ -123,6 +123,17 @@ class Company
         return (int) $pdo->lastInsertId();
     }
 
+    public static function update(int $id, array $data): bool
+    {
+        $fields = ['name', 'inn', 'bank_account', 'bank_name', 'mfo', 'director_name', 'contact_person', 'phone', 'email'];
+        $params = [':id' => $id];
+        foreach ($fields as $field) {
+            $params[":{$field}"] = $data[$field] ?? null;
+        }
+        $set = implode(', ', array_map(fn($field) => "{$field} = :{$field}", $fields));
+        return Database::getConnection()->prepare("UPDATE companies SET {$set}, updated_at = CURRENT_TIMESTAMP WHERE id = :id")->execute($params);
+    }
+
     public static function search(string $query): array
     {
         $pdo = Database::getConnection();

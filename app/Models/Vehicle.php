@@ -306,6 +306,59 @@ class Vehicle
         return (int) $pdo->lastInsertId();
     }
 
+    /**
+     * Yuk qismi o'zida bo'lgan mashina (Isuzu, Ford): Tortuvchi va Tirkama yozuvlari bitta raqamda turadi
+     */
+    public static function isBuiltInPair(array $vehicle): bool
+    {
+        return !empty($vehicle['paired_vehicle_id'])
+            && ($vehicle['paired_plate_number'] ?? null) === $vehicle['plate_number']
+            && in_array(self::TYPE_TRAILER, [$vehicle['type'], $vehicle['paired_type'] ?? null], true);
+    }
+
+    /**
+     * Mashinani yangilash (turi va korxonasi o'zgarmaydi).
+     * Yuk qismi o'zida bo'lsa, umumiy maydonlar juftiga ham yoziladi.
+     */
+    public static function update(array $vehicle, array $data): void
+    {
+        $shared = [
+            'plate_number', 'serial_number', 'passport_issuer', 'passport_date',
+            'model', 'license_number', 'license_start_date', 'license_end_date',
+        ];
+        $own = $vehicle['type'] === self::TYPE_TRACTOR
+            ? $shared
+            : [...$shared, 'customs_number', 'customs_start_date', 'customs_end_date', 'max_weight', 'max_volume'];
+
+        $targets = [(int)$vehicle['id'] => $own];
+        if (self::isBuiltInPair($vehicle)) {
+            $targets[(int)$vehicle['paired_vehicle_id']] = $shared;
+        }
+
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            foreach ($targets as $id => $fields) {
+                $params = [':id' => $id];
+                foreach ($fields as $field) {
+                    $params[":{$field}"] = $data[$field] ?? null;
+                }
+                $set = implode(', ', array_map(fn($field) => "{$field} = :{$field}", $fields));
+                $pdo->prepare("UPDATE vehicles SET {$set}, updated_at = CURRENT_TIMESTAMP WHERE id = :id")->execute($params);
+
+                // Haydovchi yozuvidagi raqam va rusum nusxasi ham yangilanadi
+                foreach (['tractor', 'trailer'] as $role) {
+                    $pdo->prepare("UPDATE drivers SET {$role}_plate = :plate, {$role}_model = :model WHERE {$role}_id = :id")
+                        ->execute([':plate' => $data['plate_number'], ':model' => $data['model'], ':id' => $id]);
+                }
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
     public static function delete(int $id): bool
     {
         $pdo = Database::getConnection();

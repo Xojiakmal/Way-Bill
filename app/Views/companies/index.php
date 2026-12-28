@@ -86,6 +86,7 @@
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <a href="/companies/<?= (int)$comp['id'] ?>/edit" class="block text-center mb-2 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Rekvizitlarni tahrirlash</a>
                     <form action="/companies/select" method="POST">
                         <input type="hidden" name="company_id" value="<?= $comp['id'] ?>">
                         <?php if ($isSelected): ?>

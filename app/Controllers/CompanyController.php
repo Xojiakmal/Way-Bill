@@ -33,6 +33,42 @@ class CompanyController
         ]);
     }
 
+    public function edit(Request $request, string $id): void
+    {
+        $company = Company::find((int)$id);
+        if (!$company) {
+            $request->setFlash('error', 'Kompaniya topilmadi.');
+            Response::redirect('/companies');
+        }
+
+        View::render('companies/edit', [
+            'title' => 'Kompaniyani tahrirlash',
+            'company' => $company,
+            'values' => $request->pullSession("old_company_edit_{$company['id']}") ?? $company,
+            'backUrl' => Response::internalPath((string)$request->get('return'), '/companies')
+        ]);
+    }
+
+    public function update(Request $request, string $id): void
+    {
+        $company = Company::find((int)$id);
+        if (!$company) {
+            $request->setFlash('error', 'Kompaniya topilmadi.');
+            Response::redirect('/companies');
+        }
+
+        [$companyData, $errors] = $this->validateCompanyData($request);
+        if (!empty($errors)) {
+            $request->setSession("old_company_edit_{$company['id']}", $request->all());
+            $request->setFlash('error', implode('<br>', $errors));
+            Response::back("/companies/{$company['id']}/edit");
+        }
+
+        Company::update((int)$company['id'], $companyData);
+        $request->setFlash('success', "Kompaniya \"{$companyData['name']}\" ma'lumotlari yangilandi.");
+        Response::redirect(Response::internalPath((string)$request->input('redirect'), '/companies'));
+    }
+
     public function select(Request $request): void
     {
         $companyId = (int) $request->input('company_id');

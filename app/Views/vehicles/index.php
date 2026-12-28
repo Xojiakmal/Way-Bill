@@ -222,7 +222,7 @@
                                 <!-- Litsenziya tugash sanasi va Nishoni -->
                                 <td class="py-4 px-6 whitespace-nowrap">
                                     <div class="text-xs font-medium text-slate-900 dark:text-slate-200">
-                                        <?= htmlspecialchars($v['license_end_date']) ?>
+                                        <?= htmlspecialchars(\App\Core\DateHelper::display($v['license_end_date'])) ?>
                                     </div>
                                     <div class="mt-1">
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold <?= $lic['badge_class'] ?>">
@@ -244,7 +244,7 @@
                                         <span class="text-xs text-slate-400 italic">Mavjud emas (Tortuvchi)</span>
                                     <?php else: ?>
                                         <div class="text-xs font-medium text-slate-900 dark:text-slate-200">
-                                            <?= htmlspecialchars($v['customs_end_date'] ?? 'Kiritilmagan') ?>
+                                            <?= htmlspecialchars(\App\Core\DateHelper::display($v['customs_end_date'], 'Kiritilmagan')) ?>
                                         </div>
                                         <?php if ($cust): ?>
                                             <div class="mt-1">
@@ -266,6 +266,7 @@
                                             Ko'rish
                                         </button>
                                         
+                                        <a href="/vehicles/<?= $v['id'] ?>/edit" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition">Tahrirlash</a>
                                         <form action="/vehicles/<?= $v['id'] ?>/delete" method="POST" onsubmit="return confirm('Haqiqatan ham bu mashinani o\'chirmoqchimisiz?');" class="inline">
                                             <button type="submit" 
                                                     class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"

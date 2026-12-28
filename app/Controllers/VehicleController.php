@@ -235,6 +235,66 @@ class VehicleController
         ]);
     }
 
+    public function edit(Request $request, string $id): void
+    {
+        $vehicle = Vehicle::find((int)$id);
+        if (!$vehicle) {
+            $request->setFlash('error', 'Mashina topilmadi.');
+            Response::redirect('/vehicles');
+        }
+
+        $values = $request->pullSession("old_vehicle_edit_{$vehicle['id']}");
+        if (!$values) {
+            $values = $vehicle;
+            foreach (['passport_date', 'license_start_date', 'license_end_date', 'customs_start_date', 'customs_end_date'] as $field) {
+                $values[$field] = DateHelper::display($vehicle[$field]);
+            }
+        }
+
+        View::render('vehicles/edit', [
+            'title' => 'Mashinani tahrirlash',
+            'vehicle' => $vehicle,
+            'values' => $values,
+            'isBuiltIn' => Vehicle::isBuiltInPair($vehicle),
+            'backUrl' => Response::internalPath((string)$request->get('return'), '/vehicles')
+        ]);
+    }
+
+    public function update(Request $request, string $id): void
+    {
+        $vehicle = Vehicle::find((int)$id);
+        if (!$vehicle) {
+            $request->setFlash('error', 'Mashina topilmadi.');
+            Response::redirect('/vehicles');
+        }
+
+        $data = $request->all();
+        $data['type'] = $vehicle['type'];
+        $errors = $this->validateVehicleData($data, (int)$vehicle['id']);
+
+        if (Vehicle::isBuiltInPair($vehicle) && empty($errors['plate_number'])) {
+            if (!preg_match('/^\d{2}\s(\d{3}\s[A-Z]{3}|[A-Z]\s\d{3}\s[A-Z]{2})$/', $data['plate_number'])) {
+                $errors['plate_number'] = 'Mashina raqami noto\'g\'ri formatda. Masalan: 40 444 JBA yoki 40 L 957 OB';
+            } elseif (Vehicle::findByPlateNumber($data['plate_number'], (int)$vehicle['paired_vehicle_id'], $vehicle['paired_type'])) {
+                $errors['plate_number'] = 'Ushbu mashina raqami allaqachon ro\'yxatdan o\'tgan!';
+            }
+        }
+
+        if (!empty($errors)) {
+            $request->setSession("old_vehicle_edit_{$vehicle['id']}", $data);
+            $request->setFlash('error', implode('<br>', $errors));
+            Response::back("/vehicles/{$vehicle['id']}/edit");
+        }
+
+        foreach (['passport_date', 'license_start_date', 'license_end_date', 'customs_start_date', 'customs_end_date'] as $field) {
+            $data[$field] = DateHelper::parse($data[$field] ?? null);
+        }
+
+        Vehicle::update($vehicle, $data);
+        $request->setFlash('success', "{$vehicle['type']} ({$data['plate_number']}) ma'lumotlari yangilandi.");
+        Response::redirect(Response::internalPath((string)$request->input('redirect'), '/vehicles'));
+    }
+
     public function delete(Request $request, string $id): void
     {
         $vehicle = Vehicle::find((int)$id);

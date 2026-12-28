@@ -145,7 +145,7 @@
                                         <?= htmlspecialchars($d['passport_series']) ?>
                                     </div>
                                     <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                        <?= htmlspecialchars($d['passport_date']) ?> &bull; <?= htmlspecialchars(mb_substr($d['passport_issuer'], 0, 20)) ?>...
+                                        <?= htmlspecialchars(\App\Core\DateHelper::display($d['passport_date'])) ?> &bull; <?= htmlspecialchars(mb_substr($d['passport_issuer'], 0, 20)) ?>...
                                     </div>
                                 </td>
 
@@ -209,6 +209,7 @@
                                             Ko'rish
                                         </button>
                                         
+                                        <a href="/drivers/<?= $d['id'] ?>/edit" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition">Tahrirlash</a>
                                         <form action="/drivers/<?= $d['id'] ?>/delete" method="POST" onsubmit="return confirm('Haqiqatan ham bu haydovchini tizimdan o\'chirmoqchimisiz?');" class="inline">
                                             <button type="submit" 
                                                     class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"

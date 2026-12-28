@@ -175,6 +175,21 @@ class Driver
         return (int)$pdo->lastInsertId();
     }
 
+    public static function update(int $id, array $data): bool
+    {
+        $fields = [
+            'company_id', 'full_name', 'short_name', 'passport_series', 'passport_date', 'passport_issuer',
+            'region', 'district', 'address', 'has_no_vehicle', 'tractor_model', 'tractor_plate', 'tractor_id',
+            'trailer_model', 'trailer_plate', 'trailer_id', 'lease_contract_number', 'contract_seq_number',
+        ];
+        $params = [':id' => $id];
+        foreach ($fields as $field) {
+            $params[":{$field}"] = $data[$field] ?? null;
+        }
+        $set = implode(', ', array_map(fn($field) => "{$field} = :{$field}", $fields));
+        return Database::getConnection()->prepare("UPDATE drivers SET {$set}, updated_at = CURRENT_TIMESTAMP WHERE id = :id")->execute($params);
+    }
+
     public static function delete(int $id): bool
     {
         $pdo = Database::getConnection();

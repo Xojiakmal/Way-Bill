@@ -64,6 +64,8 @@ $router->get('/', function (Request $req) {
 // Kompaniyalar
 $router->get('/companies', [CompanyController::class, 'index']);
 $router->post('/companies', [CompanyController::class, 'store']);
+$router->get('/companies/{id}/edit', [CompanyController::class, 'edit']);
+$router->post('/companies/{id}/update', [CompanyController::class, 'update']);
 $router->post('/companies/select', [CompanyController::class, 'select']);
 $router->post('/companies/clear', [CompanyController::class, 'clear']);
 $router->get('/api/companies/search', [CompanyController::class, 'search']);
@@ -73,6 +75,8 @@ $router->get('/vehicles', [VehicleController::class, 'index']);
 $router->get('/vehicles/create', [VehicleController::class, 'create']);
 $router->post('/vehicles', [VehicleController::class, 'store']);
 $router->get('/vehicles/{id}', [VehicleController::class, 'show']);
+$router->get('/vehicles/{id}/edit', [VehicleController::class, 'edit']);
+$router->post('/vehicles/{id}/update', [VehicleController::class, 'update']);
 $router->post('/vehicles/{id}/delete', [VehicleController::class, 'delete']);
 $router->get('/api/vehicles/check-plate', [VehicleController::class, 'checkPlate']);
 
@@ -81,6 +85,8 @@ $router->get('/drivers', [DriverController::class, 'index']);
 $router->get('/drivers/create', [DriverController::class, 'create']);
 $router->post('/drivers', [DriverController::class, 'store']);
 $router->get('/drivers/{id}', [DriverController::class, 'show']);
+$router->get('/drivers/{id}/edit', [DriverController::class, 'edit']);
+$router->post('/drivers/{id}/update', [DriverController::class, 'update']);
 $router->post('/drivers/{id}/delete', [DriverController::class, 'delete']);
 
 // ASMAP (Xalqaro avtopoezdlar)

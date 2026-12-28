@@ -90,6 +90,78 @@ class DriverController
         ]);
     }
 
+    public function edit(Request $request, string $id): void
+    {
+        $driver = Driver::find((int)$id);
+        if (!$driver) {
+            $request->setFlash('error', 'Haydovchi topilmadi.');
+            Response::redirect('/drivers');
+        }
+
+        $values = $request->pullSession("old_driver_edit_{$driver['id']}");
+        if (!$values) {
+            $values = $driver;
+            $values['passport_date'] = DateHelper::display($driver['passport_date']);
+            $values['coupled_pair_id'] = $driver['tractor_id'];
+            if (!$driver['tractor_id']) {
+                foreach (['tractor_model', 'tractor_plate', 'trailer_model', 'trailer_plate'] as $field) {
+                    $values["new_{$field}"] = $driver[$field];
+                }
+            }
+            $values['vehicle_mode'] = match (true) {
+                !empty($driver['tractor_id']) => 'existing',
+                !empty($driver['tractor_plate']) || !empty($driver['trailer_plate']) => 'new',
+                default => 'none',
+            };
+        }
+
+        $companyOptions = ['' => 'Kompaniyasiz (mustaqil)'] + array_column(Company::all(), 'name', 'id');
+        $pairOptions = ['' => 'Tanlang'];
+        foreach (Vehicle::getCoupledPairs() as $pair) {
+            $pairOptions[$pair['tractor_id']] = "{$pair['tractor_plate']} ({$pair['tractor_model']}) + {$pair['trailer_plate']} ({$pair['trailer_model']}), {$pair['company_name']}";
+        }
+        // Juftligi uzilgan bo'lsa ham, hozir biriktirilgan mashina ro'yxatda qoladi
+        if ($driver['tractor_id'] && !isset($pairOptions[$driver['tractor_id']])) {
+            $pairOptions[$driver['tractor_id']] = "{$driver['tractor_plate']} ({$driver['tractor_model']})";
+        }
+
+        View::render('drivers/edit', [
+            'title' => 'Haydovchini tahrirlash',
+            'driver' => $driver,
+            'values' => $values,
+            'companyOptions' => $companyOptions,
+            'pairOptions' => $pairOptions,
+            'backUrl' => Response::internalPath((string)$request->get('return'), '/drivers')
+        ]);
+    }
+
+    public function update(Request $request, string $id): void
+    {
+        $driver = Driver::find((int)$id);
+        if (!$driver) {
+            $request->setFlash('error', 'Haydovchi topilmadi.');
+            Response::redirect('/drivers');
+        }
+
+        $data = $request->all();
+        $data['contract_seq_number'] = $driver['contract_seq_number'];
+        [$driverData, $errors] = $this->validateDriverData($data);
+
+        if ((int)$driver['company_id'] !== (int)$driverData['company_id'] && Asmap::countByDriver((int)$driver['id']) > 0) {
+            $errors['company_id'] = 'Haydovchi ASMAP birligiga biriktirilgan, kompaniyasini o\'zgartirish uchun avval uni birlikdan chiqaring.';
+        }
+
+        if (!empty($errors)) {
+            $request->setSession("old_driver_edit_{$driver['id']}", $data);
+            $request->setFlash('error', implode('<br>', $errors));
+            Response::back("/drivers/{$driver['id']}/edit");
+        }
+
+        Driver::update((int)$driver['id'], $driverData);
+        $request->setFlash('success', "Haydovchi \"{$driverData['full_name']}\" ma'lumotlari yangilandi.");
+        Response::redirect(Response::internalPath((string)$request->input('redirect'), '/drivers'));
+    }
+
     public function delete(Request $request, string $id): void
     {
         $driver = Driver::find((int)$id);
@@ -170,8 +242,9 @@ class DriverController
         }
 
         // 2. Transport vositalari mantiqi
-        $hasNoVehicle = !empty($data['has_no_vehicle']);
-        $newVehicleMode = !empty($data['new_vehicle_mode']);
+        $vehicleMode = $data['vehicle_mode'] ?? null;
+        $hasNoVehicle = $vehicleMode !== null ? $vehicleMode === 'none' : !empty($data['has_no_vehicle']);
+        $newVehicleMode = $vehicleMode !== null ? $vehicleMode === 'new' : !empty($data['new_vehicle_mode']);
 
         $tractorModel = null;
         $tractorPlate = null;
