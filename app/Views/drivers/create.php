@@ -38,10 +38,6 @@ $pairsJson = array_map(fn($p) => [
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Haydovchining shaxsiy ma'lumotlari, shartnomalari va transport vositasini ro'yxatga olish</p>
         </div>
         <div class="flex items-center gap-3">
-            <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Mehnat shartnomasi:</span>
-            <span class="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 font-bold font-mono text-sm rounded-xl border border-blue-200 dark:border-blue-800">
-                № <?= $nextSeqNumber ?>
-            </span>
             <a href="/drivers" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl transition">
                 Bekor qilish &times;
             </a>
@@ -58,8 +54,6 @@ $pairsJson = array_map(fn($p) => [
     <!-- Wizard Form Card (Mashina qo'shish bilan bir xil) -->
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-8 transition-colors">
         <form id="driverWizardForm" action="/drivers" method="POST" novalidate>
-            <input type="hidden" name="contract_seq_number" value="<?= htmlspecialchars((string)($old['contract_seq_number'] ?? $nextSeqNumber)) ?>">
-
             <!-- 1-BOSQICH: Shaxsiy va Pasport ma'lumotlari -->
             <div id="step-1" class="wizard-step space-y-6">
                 <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
@@ -263,18 +257,16 @@ $pairsJson = array_map(fn($p) => [
                         <p class="text-[10px] text-slate-400 mt-1">Tanlanmasa: barcha kompaniyalar uchun ochiq qoladi</p>
                     </div>
 
-                    <div>
-                        <label for="leaseContractInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                            Ijara shartnomasi raqami
-                        </label>
-                        <input type="text" 
-                               id="leaseContractInput" 
-                               name="lease_contract_number" 
-                               data-format="lease"
-                               value="<?= htmlspecialchars($old['lease_contract_number'] ?? '') ?>"
-                               placeholder="Masalan: IJ-2024/045"
-                               class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                        <p class="text-[10px] text-slate-400 mt-1">Agar mavjud bo'lsa kiriting</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="birthDateInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Tug'ilgan sana</label>
+                            <input type="text" id="birthDateInput" name="birth_date" data-format="date" maxlength="10" placeholder="dd-mm-yyyy" value="<?= htmlspecialchars($old['birth_date'] ?? '') ?>" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                            <p class="text-[10px] text-slate-400 mt-1">ECTP blanki uchun kerak</p>
+                        </div>
+                        <div>
+                            <label for="licenseNumberInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Guvohnoma</label>
+                            <input type="text" id="licenseNumberInput" name="license_number" placeholder="AF 1234567" value="<?= htmlspecialchars($old['license_number'] ?? '') ?>" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -442,6 +434,11 @@ $pairsJson = array_map(fn($p) => [
                         <span>Keyingi</span> &rarr;
                     </button>
 
+                    <label id="makeContract" class="hidden flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <input type="checkbox" name="make_contract" value="1" checked class="w-4 h-4 accent-blue-600">
+                        Keyin shartnoma tuzish
+                    </label>
+
                     <button type="button" 
                             id="btnSubmit" 
                             onclick="window.submitDriverForm()" 
@@ -520,14 +517,17 @@ function showStep(index) {
         btnPrev.classList.add('hidden');
         btnNext.classList.remove('hidden');
         btnSubmit.classList.add('hidden');
+        document.getElementById('makeContract').classList.add('hidden');
     } else if (index === 2) {
         btnPrev.classList.remove('hidden');
         btnNext.classList.remove('hidden');
         btnSubmit.classList.add('hidden');
+        document.getElementById('makeContract').classList.add('hidden');
     } else if (index === 3) {
         btnPrev.classList.remove('hidden');
         btnNext.classList.add('hidden');
         btnSubmit.classList.remove('hidden');
+        document.getElementById('makeContract').classList.remove('hidden');
         buildSummary();
     }
 
@@ -659,8 +659,6 @@ function buildSummary() {
     const region = window.esc(document.getElementById('region_value').value);
     const district = window.esc(form.querySelector('[name="district"]').value);
     const address = window.esc(form.querySelector('[name="address"]').value);
-    const seqNum = window.esc(form.querySelector('[name="contract_seq_number"]').value);
-    const lease = window.esc(form.querySelector('[name="lease_contract_number"]').value);
 
     let vehSummary = '';
     if (currentVehicleMode === 'none') {
@@ -715,12 +713,8 @@ function buildSummary() {
             <!-- Shartnoma va Mashina -->
             <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                    <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase">2. Shartnoma & Mashina</span>
+                    <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase">2. Mashina</span>
                     <button type="button" onclick="showStep(2)" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Tahrirlash</button>
-                </div>
-                <div class="text-xs space-y-1 text-slate-700 dark:text-slate-300">
-                    <div><span class="text-slate-400">Mehnat shartnomasi:</span> <strong class="text-blue-600">№ ${seqNum}</strong></div>
-                    <div><span class="text-slate-400">Ijara shartnomasi:</span> <strong>${lease || '—'}</strong></div>
                 </div>
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
                     <span class="text-[11px] text-slate-400 block mb-1 font-semibold">Biriktirilgan transport vositasi:</span>

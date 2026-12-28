@@ -336,7 +336,7 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <h3 class="text-lg font-bold text-slate-900 dark:text-white">${d.full_name}</h3>
-                                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">№ ${d.contract_seq_number}</span>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">${Number(d.contract_seq_number) ? '№ ' + d.contract_seq_number : 'Shartnoma yo\'q'}</span>
                             </div>
                             <p class="text-xs text-slate-500 dark:text-slate-400">${d.company_name ? d.company_name : 'Mustaqil / Barcha kompaniyalar'} &bull; Qisqacha: <strong>${d.short_name}</strong></p>
                         </div>
@@ -386,7 +386,7 @@
                     <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">3. Shartnoma ma'lumotlari</h4>
                         <div class="grid grid-cols-2 gap-3">
-                            <div><span class="text-slate-500 dark:text-slate-400 text-xs block">Mehnat shartnomasi tartib raqami:</span><span class="font-bold text-blue-600 dark:text-blue-400 text-base">№ ${d.contract_seq_number}</span></div>
+                            <div><span class="text-slate-500 dark:text-slate-400 text-xs block">Mehnat shartnomasi tartib raqami:</span><span class="font-bold text-blue-600 dark:text-blue-400 text-base">${Number(d.contract_seq_number) ? '№ ' + d.contract_seq_number : 'Shartnoma yo\'q'}</span></div>
                             <div><span class="text-slate-500 dark:text-slate-400 text-xs block">Ijara shartnomasi raqami:</span><span class="font-medium text-slate-800 dark:text-slate-200">${d.lease_contract_number || '—'}</span></div>
                         </div>
                     </div>

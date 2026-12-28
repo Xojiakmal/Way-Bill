@@ -192,6 +192,17 @@ $currentSelectedId = $_SESSION['selected_company_id'] ?? null;
                             </div>
                         </div>
 
+                        <div>
+                            <label for="companyAddressInput" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                Yuridik manzili
+                            </label>
+                            <input type="text" 
+                                   id="companyAddressInput" 
+                                   name="address" 
+                                   placeholder="Farg'ona viloyati, Quva tumani, Navoiy ko'chasi 15-uy" 
+                                   class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
                         <!-- 3-qator: Rahbar va Mas'ul shaxs -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>

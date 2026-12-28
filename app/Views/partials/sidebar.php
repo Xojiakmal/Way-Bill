@@ -5,6 +5,7 @@ $isDrivers = str_starts_with($currentPath, '/drivers');
 $isAsmap = str_starts_with($currentPath, '/asmap');
 $isCompanies = str_starts_with($currentPath, '/companies');
 $isWaybills = str_starts_with($currentPath, '/waybills');
+$isContracts = str_starts_with($currentPath, '/contracts');
 $isDeadlines = str_starts_with($currentPath, '/deadlines');
 $selectedCompanyId = $_SESSION['selected_company_id'] ?? null;
 $urgentDeadlines = \App\Models\Deadline::urgentCount($selectedCompanyId ? (int)$selectedCompanyId : null);
@@ -37,6 +38,15 @@ $urgentDeadlines = \App\Models\Deadline::urgentCount($selectedCompanyId ? (int)$
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <span>Yo'l varaqalari</span>
+        </a>
+
+        <!-- Shartnomalar bo'limi -->
+        <a href="/contracts" 
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 <?= $isContracts ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-300 hover:bg-slate-800 hover:text-white' ?>">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.5-6.5a2.5 2.5 0 013.536 3.536L12.5 16.5 8 17.5 9 13zM5 21h14" />
+            </svg>
+            <span>Shartnomalar</span>
         </a>
 
         <!-- Mashinalar bo'limi -->

@@ -54,6 +54,7 @@ use App\Controllers\DriverController;
 use App\Controllers\AsmapController;
 use App\Controllers\DeadlineController;
 use App\Controllers\WaybillController;
+use App\Controllers\ContractController;
 
 $request = new Request();
 $router = new Router();
@@ -100,7 +101,6 @@ $router->get('/asmap/{id}/edit', [AsmapController::class, 'edit']);
 $router->post('/asmap/{id}/update', [AsmapController::class, 'update']);
 $router->post('/asmap/{id}/delete', [AsmapController::class, 'delete']);
 
-// So'rovni boshqarish
 // Hujjatlar muddati
 $router->get('/deadlines', [DeadlineController::class, 'index']);
 
@@ -116,6 +116,16 @@ $router->post('/waybills/{id}/issue', [WaybillController::class, 'issue']);
 $router->post('/waybills/{id}/close', [WaybillController::class, 'close']);
 $router->post('/waybills/{id}/cancel', [WaybillController::class, 'cancel']);
 $router->post('/waybills/{id}/delete', [WaybillController::class, 'delete']);
+
+// Haydovchi shartnomalari
+$router->get('/contracts', [ContractController::class, 'index']);
+$router->get('/contracts/create', [ContractController::class, 'create']);
+$router->post('/contracts', [ContractController::class, 'store']);
+$router->get('/contracts/{id}', [ContractController::class, 'show']);
+$router->get('/contracts/{id}/edit', [ContractController::class, 'edit']);
+$router->get('/contracts/{id}/print', [ContractController::class, 'print']);
+$router->post('/contracts/{id}/update', [ContractController::class, 'update']);
+$router->post('/contracts/{id}/cancel', [ContractController::class, 'cancel']);
 
 $router->dispatch($request);
 

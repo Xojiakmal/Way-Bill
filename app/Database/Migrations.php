@@ -255,5 +255,88 @@ class Migrations
             CREATE INDEX IF NOT EXISTS idx_waybills_status ON waybills(status);
             CREATE INDEX IF NOT EXISTS idx_waybills_vehicle_id ON waybills(vehicle_id);
         ");
+
+        // 6. Haydovchi shartnomalari. Bitta shartnomadan to'rtta hujjat chiqadi, barcha rekvizitlar nusxa
+        // sifatida ikki tilda saqlanadi. Eski Excel bazasida takror raqamlar bor, shuning uchun raqamga
+        // UNIQUE qo'yilmagan: yangi raqamning takrorlanmasligi Contract modelida tekshiriladi.
+        self::addColumn($pdo, 'companies', 'address', 'TEXT NULL');
+        self::addColumn($pdo, 'drivers', 'birth_date', 'DATE NULL');
+        self::addColumn($pdo, 'drivers', 'license_number', 'TEXT NULL');
+
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS contracts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                number INTEGER NOT NULL,
+                labor_number INTEGER NULL,
+                suffix TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'cancelled')),
+                contract_date DATE NOT NULL,
+                valid_until DATE NOT NULL,
+                rent_amount INTEGER NOT NULL DEFAULT 1600000,
+                place_ru TEXT NULL,
+                place_en TEXT NULL,
+
+                company_id INTEGER NULL,
+                driver_id INTEGER NULL,
+                tractor_id INTEGER NULL,
+                trailer_id INTEGER NULL,
+
+                company_name_ru TEXT NULL,
+                company_name_en TEXT NULL,
+                company_inn TEXT NULL,
+                company_address_ru TEXT NULL,
+                company_address_en TEXT NULL,
+                bank_account TEXT NULL,
+                bank_name_ru TEXT NULL,
+                bank_name_en TEXT NULL,
+                mfo TEXT NULL,
+                company_phone TEXT NULL,
+                company_email TEXT NULL,
+                director_ru TEXT NULL,
+                director_en TEXT NULL,
+
+                driver_name TEXT NOT NULL,
+                driver_short_name TEXT NULL,
+                passport_number TEXT NULL,
+                passport_date DATE NULL,
+                passport_issuer_ru TEXT NULL,
+                passport_issuer_en TEXT NULL,
+                driver_address_ru TEXT NULL,
+                driver_address_en TEXT NULL,
+                birth_date DATE NULL,
+                license_number TEXT NULL,
+
+                tractor_model TEXT NULL,
+                tractor_plate TEXT NULL,
+                trailer_model TEXT NULL,
+                trailer_plate TEXT NULL,
+
+                doc_langs TEXT NULL,
+                source TEXT NOT NULL DEFAULT 'app' CHECK(source IN ('app', 'excel')),
+                source_row INTEGER NULL,
+                cancel_reason TEXT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL,
+                FOREIGN KEY (driver_id) REFERENCES drivers(id) ON DELETE SET NULL,
+                FOREIGN KEY (tractor_id) REFERENCES vehicles(id) ON DELETE SET NULL,
+                FOREIGN KEY (trailer_id) REFERENCES vehicles(id) ON DELETE SET NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_contracts_number ON contracts(number);
+            CREATE INDEX IF NOT EXISTS idx_contracts_company_id ON contracts(company_id);
+            CREATE INDEX IF NOT EXISTS idx_contracts_driver_id ON contracts(driver_id);
+            CREATE INDEX IF NOT EXISTS idx_contracts_date ON contracts(contract_date);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_contracts_source_row ON contracts(source_row) WHERE source = 'excel';
+        ");
+    }
+
+    /** Ustun hali yo'q bo'lsagina qo'shadi, shuning uchun migratsiyani takror ishga tushirish xavfsiz */
+    private static function addColumn(PDO $pdo, string $table, string $column, string $definition): void
+    {
+        $columns = array_column($pdo->query("PRAGMA table_info({$table})")->fetchAll(PDO::FETCH_ASSOC), 'name');
+        if (!in_array($column, $columns, true)) {
+            $pdo->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
+        }
     }
 }

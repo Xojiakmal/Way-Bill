@@ -102,9 +102,9 @@ class Company
 
         $stmt = $pdo->prepare("
             INSERT INTO companies (
-                name, inn, bank_account, bank_name, mfo, director_name, contact_person, phone, email
+                name, inn, bank_account, bank_name, mfo, director_name, contact_person, phone, email, address
             ) VALUES (
-                :name, :inn, :bank_account, :bank_name, :mfo, :director_name, :contact_person, :phone, :email
+                :name, :inn, :bank_account, :bank_name, :mfo, :director_name, :contact_person, :phone, :email, :address
             )
         ");
 
@@ -118,6 +118,7 @@ class Company
             ':contact_person' => !empty($data['contact_person']) ? trim($data['contact_person']) : null,
             ':phone' => !empty($data['phone']) ? trim($data['phone']) : null,
             ':email' => !empty($data['email']) ? trim($data['email']) : null,
+            ':address' => !empty($data['address']) ? trim($data['address']) : null,
         ]);
 
         return (int) $pdo->lastInsertId();
@@ -125,7 +126,7 @@ class Company
 
     public static function update(int $id, array $data): bool
     {
-        $fields = ['name', 'inn', 'bank_account', 'bank_name', 'mfo', 'director_name', 'contact_person', 'phone', 'email'];
+        $fields = ['name', 'inn', 'bank_account', 'bank_name', 'mfo', 'director_name', 'contact_person', 'phone', 'email', 'address'];
         $params = [':id' => $id];
         foreach ($fields as $field) {
             $params[":{$field}"] = $data[$field] ?? null;

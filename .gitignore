@@ -8,3 +8,10 @@ storage/*
 .vscode/
 .DS_Store
 *.log
+
+# Shaxsiy ma'lumotli manba fayllar
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.PDF

@@ -8,7 +8,7 @@ $mode = $values['vehicle_mode'] ?? 'none';
 <div class="max-w-4xl mx-auto space-y-6">
     <?php View::partial('form_header', [
         'heading' => 'Haydovchini tahrirlash',
-        'subtitle' => "{$driver['full_name']}, mehnat shartnomasi № {$driver['contract_seq_number']}",
+        'subtitle' => "{$driver['full_name']}" . ($driver['contract_seq_number'] ? ", shartnoma № {$driver['contract_seq_number']}" : ', shartnoma yo\'q'),
         'backUrl' => $backUrl
     ]); ?>
 
@@ -21,17 +21,18 @@ $mode = $values['vehicle_mode'] ?? 'none';
             $f('passport_series', 'Pasport seriya va raqami', ['required' => true, 'format' => 'passport', 'placeholder' => 'AA 1234567']);
             $f('passport_date', 'Pasport berilgan sana', ['required' => true, 'format' => 'date']);
             $f('passport_issuer', 'Pasport bergan organ', ['required' => true]);
+            $f('birth_date', 'Tug\'ilgan sana', ['format' => 'date', 'hint' => 'ECTP blanki uchun kerak']);
+            $f('license_number', 'Haydovchilik guvohnomasi');
             $f('region', 'Viloyat', ['required' => true]);
             $f('district', 'Tuman yoki shahar', ['required' => true]);
             $f('address', 'Mahalla va ko\'cha', ['required' => true]);
             ?>
         </div>
 
-        <h2 class="<?= $section ?>">Kompaniya va shartnoma</h2>
+        <h2 class="<?= $section ?>">Kompaniya</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <?php
             $f('company_id', 'Kompaniya', ['type' => 'select', 'options' => $companyOptions]);
-            $f('lease_contract_number', 'Ijara shartnomasi raqami', ['format' => 'lease']);
             ?>
         </div>
 

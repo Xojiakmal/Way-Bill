@@ -13,6 +13,7 @@
             $f('contact_person', 'Mas\'ul shaxs');
             $f('phone', 'Telefon', ['format' => 'phone']);
             $f('email', 'Email', ['type' => 'email']);
+            $f('address', 'Yuridik manzili', ['class' => 'sm:col-span-2', 'hint' => 'Shartnoma va ishonchnomalarda chiqadi.']);
             ?>
         </div>
         <?php \App\Core\View::partial('form_actions', ['backUrl' => $backUrl]); ?>

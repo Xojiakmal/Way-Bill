@@ -190,13 +190,14 @@
                                 <td class="py-4 px-6 whitespace-nowrap">
                                     <div class="text-xs">
                                         <span class="text-slate-400">Mehnat shartnomasi:</span>
-                                        <span class="font-bold text-blue-600 dark:text-blue-400 ml-1">№ <?= $d['contract_seq_number'] ?></span>
+                                        <span class="font-bold text-blue-600 dark:text-blue-400 ml-1"><?= $d['contract_seq_number'] ? '№ ' . (int)$d['contract_seq_number'] : 'yo\'q' ?></span>
                                     </div>
                                     <?php if (!empty($d['lease_contract_number'])): ?>
                                         <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                                             <span>Ijara:</span> <span class="font-mono font-medium"><?= htmlspecialchars($d['lease_contract_number']) ?></span>
                                         </div>
                                     <?php endif; ?>
+                                    <a href="<?= $d['contract_seq_number'] ? "/contracts?company=0&driver={$d['id']}" : "/contracts/create?driver={$d['id']}" ?>" class="text-[11px] text-blue-600 dark:text-blue-400 hover:underline"><?= $d['contract_seq_number'] ? 'Shartnomalarni ko\'rish' : '+ Shartnoma tuzish' ?></a>
                                 </td>
 
                                 <!-- Amallar -->

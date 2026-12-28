@@ -138,7 +138,7 @@ class CompanyController
     private function validateCompanyData(Request $request): array
     {
         $data = [];
-        foreach (['name', 'inn', 'bank_account', 'bank_name', 'mfo', 'director_name', 'contact_person', 'phone', 'email'] as $field) {
+        foreach (['name', 'inn', 'bank_account', 'bank_name', 'mfo', 'director_name', 'contact_person', 'phone', 'email', 'address'] as $field) {
             $data[$field] = trim((string)$request->input($field, '')) ?: null;
         }
 

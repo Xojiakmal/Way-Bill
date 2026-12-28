@@ -6,7 +6,7 @@ use App\Database\Database;
 use PDO;
 
 /**
- * Muddatli hujjatlar: mashina litsenziyasi, bojxona tasdig'i va faol ASMAP arendalari bitta ro'yxatda
+ * Muddatli hujjatlar: mashina litsenziyasi, bojxona tasdig'i, faol ASMAP arendalari va haydovchi shartnomalari bitta ro'yxatda
  */
 class Deadline
 {
@@ -14,6 +14,7 @@ class Deadline
         'license' => 'Litsenziya',
         'customs' => 'Bojxona tasdig\'i',
         'lease' => 'Arenda shartnomasi',
+        'contract' => 'Haydovchi shartnomasi',
     ];
 
     /**
@@ -42,6 +43,13 @@ class Deadline
                 SELECT 'lease', a.id, 'asmap', a.company_id, t.type, t.plate_number, a.asmap_number, a.trailer_lease_number, a.trailer_lease_end_date
                 FROM asmap_units a JOIN vehicles t ON t.id = a.trailer_id
                 WHERE a.status = 'active' AND a.trailer_is_balance = 0 AND a.trailer_lease_end_date IS NOT NULL AND a.trailer_lease_end_date != ''
+                UNION ALL
+                -- Har haydovchining faqat oxirgi shartnomasi. 90 kundan oldin tugagani ishlamayotgan haydovchi hisoblanadi
+                SELECT 'contract', k.id, 'contracts', k.company_id, 'Haydovchi', k.driver_name, COALESCE(k.tractor_plate, 'mashinasiz'),
+                       '№ ' || k.number || CASE WHEN k.suffix != '' THEN '/' || k.suffix ELSE '' END, k.valid_until
+                FROM contracts k
+                WHERE k.status = 'active' AND k.driver_id IS NOT NULL AND k.valid_until >= DATE('now', '-90 days')
+                  AND k.id = (SELECT l.id FROM contracts l WHERE l.driver_id = k.driver_id AND l.status = 'active' ORDER BY l.contract_date DESC, l.id DESC LIMIT 1)
             ) d
             LEFT JOIN (SELECT id AS cid, name AS company_name FROM companies) c ON c.cid = d.company_id
             WHERE 1 = 1";

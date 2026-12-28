@@ -15,7 +15,7 @@ $return = rawurlencode($_SERVER['REQUEST_URI'] ?? '/deadlines');
 <div class="space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Hujjatlar muddati</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Litsenziya, bojxona tasdig'i va faol ASMAP arendalari. Eng shoshilinchisi tepada.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Litsenziya, bojxona tasdig'i, faol ASMAP arendalari va haydovchi shartnomalari. Eng shoshilinchisi tepada.</p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -51,7 +51,7 @@ $return = rawurlencode($_SERVER['REQUEST_URI'] ?? '/deadlines');
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <tr><th class="px-5 py-3">Hujjat</th><th class="px-5 py-3">Transport</th><th class="px-5 py-3">Kompaniya</th><th class="px-5 py-3">Tugash sanasi</th><th class="px-5 py-3">Holat</th><th class="px-5 py-3"></th></tr>
+                        <tr><th class="px-5 py-3">Hujjat</th><th class="px-5 py-3">Transport yoki haydovchi</th><th class="px-5 py-3">Kompaniya</th><th class="px-5 py-3">Tugash sanasi</th><th class="px-5 py-3">Holat</th><th class="px-5 py-3"></th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                         <?php foreach ($rows as $row): ?>
@@ -61,7 +61,7 @@ $return = rawurlencode($_SERVER['REQUEST_URI'] ?? '/deadlines');
                                 <td class="px-5 py-3 text-xs"><?= $e($row['company_name']) ?></td>
                                 <td class="px-5 py-3 font-mono text-xs whitespace-nowrap"><?= DateHelper::display($row['end_date']) ?></td>
                                 <td class="px-5 py-3"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap <?= $row['expiry']['badge_class'] ?>"><?= $e($row['expiry']['status'] === 'active' ? "{$row['expiry']['days']} kun qoldi" : ($row['expiry']['status'] === 'expired' ? abs($row['expiry']['days']) . ' kun oldin tugagan' : $row['expiry']['short_label'])) ?></span></td>
-                                <td class="px-5 py-3 text-right"><a href="/<?= $row['section'] ?>/<?= (int)$row['ref_id'] ?>/edit?return=<?= $return ?>" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition">Yangilash</a></td>
+                                <td class="px-5 py-3 text-right"><a href="<?= $row['doc_type'] === 'contract' ? '/contracts/create?from=' . (int)$row['ref_id'] : "/{$row['section']}/" . (int)$row['ref_id'] . "/edit?return={$return}" ?>" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition"><?= $row['doc_type'] === 'contract' ? 'Uzaytirish' : 'Yangilash' ?></a></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

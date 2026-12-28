@@ -44,7 +44,6 @@ class DriverController
         $selectedCompanyId = $request->session('selected_company_id');
         $selectedCompany = $selectedCompanyId ? Company::find((int)$selectedCompanyId) : null;
         
-        $nextSeqNumber = Driver::getNextContractSeqNumber();
         $companies = Company::all();
         $coupledPairs = Vehicle::getCoupledPairs();
         $oldInput = $request->pullSession('old_driver_input', []);
@@ -54,7 +53,6 @@ class DriverController
             'selectedCompany' => $selectedCompany,
             'companies' => $companies,
             'coupledPairs' => $coupledPairs,
-            'nextSeqNumber' => $nextSeqNumber,
             'oldInput' => $oldInput
         ]);
     }
@@ -70,11 +68,11 @@ class DriverController
             Response::back('/drivers');
         }
 
-        Driver::create($driverData);
+        $driverId = Driver::create($driverData);
         $request->removeSession('old_driver_input');
-        $request->setFlash('success', "Haydovchi \"{$driverData['full_name']}\" muvaffaqiyatli saqlandi! (Mehnat shartnomasi № {$driverData['contract_seq_number']})");
+        $request->setFlash('success', "Haydovchi \"{$driverData['full_name']}\" muvaffaqiyatli saqlandi. Endi unga shartnoma tuzishingiz mumkin.");
 
-        Response::redirect('/drivers');
+        Response::redirect(!empty($data['make_contract']) ? "/contracts/create?driver={$driverId}" : '/drivers');
     }
 
     public function show(Request $request, string $id): void
@@ -102,6 +100,7 @@ class DriverController
         if (!$values) {
             $values = $driver;
             $values['passport_date'] = DateHelper::display($driver['passport_date']);
+            $values['birth_date'] = DateHelper::display($driver['birth_date']);
             $values['coupled_pair_id'] = $driver['tractor_id'];
             if (!$driver['tractor_id']) {
                 foreach (['tractor_model', 'tractor_plate', 'trailer_model', 'trailer_plate'] as $field) {
@@ -144,7 +143,6 @@ class DriverController
         }
 
         $data = $request->all();
-        $data['contract_seq_number'] = $driver['contract_seq_number'];
         [$driverData, $errors] = $this->validateDriverData($data);
 
         if ((int)$driver['company_id'] !== (int)$driverData['company_id'] && Asmap::countByDriver((int)$driver['id']) > 0) {
@@ -235,10 +233,10 @@ class DriverController
             $errors['address'] = 'Mahalla va ko\'cha manzilini kiritish majburiy.';
         }
 
-        // Mehnat shartnomasi tartib raqami
-        $seqNumber = (int)($data['contract_seq_number'] ?? 0);
-        if ($seqNumber <= 0) {
-            $seqNumber = Driver::getNextContractSeqNumber();
+        // Tug'ilgan sana va guvohnoma ixtiyoriy, ECTP blankida kerak bo'ladi
+        $birthDate = DateHelper::parse($data['birth_date'] ?? null);
+        if (trim((string)($data['birth_date'] ?? '')) !== '' && (!$birthDate || $birthDate > date('Y-m-d', strtotime('-16 years')))) {
+            $errors['birth_date'] = 'Tug\'ilgan sanani to\'g\'ri kiriting (dd-mm-yyyy).';
         }
 
         // 2. Transport vositalari mantiqi
@@ -315,8 +313,8 @@ class DriverController
             'trailer_model' => $trailerModel,
             'trailer_plate' => $trailerPlate,
             'trailer_id' => $trailerId,
-            'lease_contract_number' => trim((string)($data['lease_contract_number'] ?? '')) ?: null,
-            'contract_seq_number' => $seqNumber,
+            'birth_date' => $birthDate,
+            'license_number' => trim((string)($data['license_number'] ?? '')) ?: null,
         ], $errors];
     }
 }

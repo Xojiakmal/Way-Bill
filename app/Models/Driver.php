@@ -7,14 +7,6 @@ use PDO;
 
 class Driver
 {
-    public static function getNextContractSeqNumber(): int
-    {
-        $pdo = Database::getConnection();
-        $stmt = $pdo->query("SELECT MAX(contract_seq_number) FROM drivers");
-        $max = $stmt->fetchColumn();
-        return $max ? ((int)$max + 1) : 1;
-    }
-
     public static function formatShortName(string $fullName): string
     {
         $parts = preg_split('/\s+/u', trim($fullName), -1, PREG_SPLIT_NO_EMPTY);
@@ -128,11 +120,11 @@ class Driver
         return $driver ?: null;
     }
 
+    /** Shartnoma raqami bu yerda berilmaydi: uni Contract::syncDriver() shartnoma saqlanganda yozadi */
     public static function create(array $data): int
     {
         $pdo = Database::getConnection();
 
-        $seqNumber = !empty($data['contract_seq_number']) ? (int)$data['contract_seq_number'] : self::getNextContractSeqNumber();
         $hasNoVehicle = !empty($data['has_no_vehicle']) ? 1 : 0;
 
         $stmt = $pdo->prepare("
@@ -141,13 +133,13 @@ class Driver
                 passport_issuer, region, district, address, has_no_vehicle,
                 tractor_model, tractor_plate, tractor_id,
                 trailer_model, trailer_plate, trailer_id,
-                lease_contract_number, contract_seq_number
+                birth_date, license_number, contract_seq_number
             ) VALUES (
                 :company_id, :full_name, :short_name, :passport_series, :passport_date,
                 :passport_issuer, :region, :district, :address, :has_no_vehicle,
                 :tractor_model, :tractor_plate, :tractor_id,
                 :trailer_model, :trailer_plate, :trailer_id,
-                :lease_contract_number, :contract_seq_number
+                :birth_date, :license_number, 0
             )
         ");
 
@@ -168,8 +160,8 @@ class Driver
             ':trailer_model' => !$hasNoVehicle ? ($data['trailer_model'] ?? null) : null,
             ':trailer_plate' => !$hasNoVehicle ? ($data['trailer_plate'] ?? null) : null,
             ':trailer_id' => !$hasNoVehicle && !empty($data['trailer_id']) ? (int)$data['trailer_id'] : null,
-            ':lease_contract_number' => !empty($data['lease_contract_number']) ? trim($data['lease_contract_number']) : null,
-            ':contract_seq_number' => $seqNumber,
+            ':birth_date' => $data['birth_date'] ?? null,
+            ':license_number' => $data['license_number'] ?? null,
         ]);
 
         return (int)$pdo->lastInsertId();
@@ -180,7 +172,7 @@ class Driver
         $fields = [
             'company_id', 'full_name', 'short_name', 'passport_series', 'passport_date', 'passport_issuer',
             'region', 'district', 'address', 'has_no_vehicle', 'tractor_model', 'tractor_plate', 'tractor_id',
-            'trailer_model', 'trailer_plate', 'trailer_id', 'lease_contract_number', 'contract_seq_number',
+            'trailer_model', 'trailer_plate', 'trailer_id', 'birth_date', 'license_number',
         ];
         $params = [':id' => $id];
         foreach ($fields as $field) {
