@@ -45,9 +45,11 @@ spl_autoload_register(function ($class) {
     }
 });
 
+use App\Core\Auth;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
+use App\Controllers\AuthController;
 use App\Controllers\CompanyController;
 use App\Controllers\VehicleController;
 use App\Controllers\DriverController;
@@ -127,5 +129,12 @@ $router->get('/contracts/{id}/print', [ContractController::class, 'print']);
 $router->post('/contracts/{id}/update', [ContractController::class, 'update']);
 $router->post('/contracts/{id}/cancel', [ContractController::class, 'cancel']);
 
+// Kirish
+$router->get('/login', [AuthController::class, 'form']);
+$router->post('/login', [AuthController::class, 'login']);
+$router->post('/logout', [AuthController::class, 'logout']);
+
+// Parol va forma tokeni har qanday marshrutdan oldin tekshiriladi
+Auth::guard($request);
 $router->dispatch($request);
 

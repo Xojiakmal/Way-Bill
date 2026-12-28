@@ -17,7 +17,13 @@ class Request
         $this->post = array_filter($_POST, 'is_scalar');
         $this->server = $_SERVER;
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            session_start([
+                'cookie_httponly' => true,
+                'cookie_samesite' => 'Lax',
+                'cookie_secure' => !empty($_SERVER['HTTPS']),
+                'use_strict_mode' => true,
+                'gc_maxlifetime' => 43200,
+            ]);
         }
         $this->session = &$_SESSION;
     }

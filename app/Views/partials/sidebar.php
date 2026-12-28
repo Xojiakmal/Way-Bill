@@ -108,6 +108,10 @@ $urgentDeadlines = \App\Models\Deadline::urgentCount($selectedCompanyId ? (int)$
                 Faol
             </span>
         </div>
-        <p class="mt-1 text-[11px] text-slate-500">Haydovchilar, mashinalar va kompaniyalar</p>
+        <?php if (\App\Core\Auth::enabled()): ?>
+            <form action="/logout" method="POST" class="mt-2"><button type="submit" class="text-slate-300 hover:text-white font-medium">Chiqish</button></form>
+        <?php else: ?>
+            <p class="mt-1 text-[11px] text-slate-500">Haydovchilar, mashinalar va kompaniyalar</p>
+        <?php endif; ?>
     </div>
 </aside>

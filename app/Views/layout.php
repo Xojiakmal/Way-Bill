@@ -78,6 +78,9 @@
         
         <!-- Yuqori Header -->
         <?php \App\Core\View::partial('header', ['title' => $title ?? 'Boshqaruv paneli']); ?>
+        <?php if (!\App\Core\Auth::enabled()): ?>
+            <div class="px-6 py-2.5 bg-rose-600 text-white text-sm font-medium" role="alert">Parol o'rnatilmagan: tarmoqdagi har kim bu ma'lumotlarni ko'ra oladi. O'rnatish: <code>docker exec -it waybill_platform php bin/set_password.php</code></div>
+        <?php endif; ?>
 
         <!-- Flash xabarlar (Alerts) -->
         <div class="px-8 pt-4">

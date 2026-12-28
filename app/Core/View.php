@@ -23,6 +23,7 @@ class View
         ob_start();
         require $viewFile;
         $content = ob_get_clean();
+        ob_start([Auth::class, 'protectForms']);
 
         if ($layout) {
             $layoutFile = dirname(__DIR__) . "/Views/{$layout}.php";
